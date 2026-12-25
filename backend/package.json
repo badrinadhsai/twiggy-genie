@@ -1,0 +1,38 @@
+{
+  "name": "twiggy-genie-backend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Twiggy Genie Phase 3 commerce API (M1 auth/profile + M2 restaurants, cart, orders)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:migrate": "node scripts/migrate.js",
+    "db:import": "node scripts/import-dataset.js",
+    "db:setup": "node scripts/setup-db.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "4.0.149",
+    "@ai-sdk/groq": "4.0.102",
+    "@ai-sdk/mcp": "2.0.122",
+    "@ai-sdk/openai-compatible": "3.0.112",
+    "ai": "7.1.20",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "pg": "^8.16.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "supertest": "^7.1.4",
+    "vitest": "^5.1.2"
+  }
+}
