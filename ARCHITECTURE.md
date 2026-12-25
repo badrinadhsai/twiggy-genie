@@ -24,14 +24,14 @@ The system consists of five primary components:
 
 ```mermaid
 flowchart TD
-    A([Customer]) --> B[React Frontend]
-    B --> C[Express Backend API]
-    C --> D[AI Agent Runtime]
+    A([Customer]) <--> B[React Frontend]
+    B <--> C[Express Backend API]
+    C <--> D[AI Agent Runtime]
 
     D <--> E[Google Gemini]
     D <--> F[Remote MCP Server]
 
-    F --> C
+    F <--> C
     C <--> G[(PostgreSQL Database)]
 ```
 
