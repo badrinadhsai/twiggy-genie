@@ -20,11 +20,35 @@ The system consists of five primary components:
 4. Remote MCP server.
 5. PostgreSQL database.
 
-<img width="1058" height="968" alt="image" src="https://github.com/user-attachments/assets/cc303d2c-ec03-488e-80b0-b2599e0993da" />
+### High-Level Architecture
 
-The frontend communicates with the backend for application operations and with the AI agent endpoint for conversational interactions.
+```mermaid
+flowchart TD
+    A([Customer]) --> B[React Frontend]
+    B --> C[Express Backend API]
+    C --> D[AI Agent Runtime]
 
-The AI agent uses the configured language model to interpret requests and interact with commerce functionality through MCP tools.
+    D <--> E[Google Gemini]
+    D <--> F[Remote MCP Server]
+
+    F --> C
+    C <--> G[(PostgreSQL Database)]
+```
+
+### Component Overview
+
+| Component | Technology | Responsibility |
+|---|---|---|
+| Frontend | React, Vite, Tailwind CSS | Customer-facing interface |
+| Backend | Node.js, Express | API and business logic |
+| AI Agent | Vercel AI SDK | Natural-language interaction and orchestration |
+| Language Model | Google Gemini | Understanding requests and generating responses |
+| MCP Server | MCP TypeScript SDK | Structured commerce tool execution |
+| Database | PostgreSQL | Persistent application data |
+
+The frontend communicates with the backend API for application operations and conversational interactions.
+
+The AI agent runtime is hosted within the backend application. It communicates with Google Gemini and uses the remote MCP server to access structured commerce functionality.
 
 The MCP server forwards authorized operations to the backend API. The backend validates requests and performs the corresponding business operations against PostgreSQL.
 
@@ -124,14 +148,14 @@ Users can express requests without knowing the underlying API endpoints or tool 
 
 ### Agent Workflow
 
-1. Receive the user's message.
+1. Receive the user's message through the backend.
 2. Retrieve the relevant conversation context.
 3. Send the request and available tool definitions to the configured language model.
 4. Interpret the model's response.
 5. Execute the appropriate authorized tool when required.
 6. Process the tool result.
 7. Continue the conversation when additional information is needed.
-8. Stream the response to the frontend.
+8. Stream the response to the frontend through the backend.
 
 ### Agent Capabilities
 
@@ -207,7 +231,7 @@ PostgreSQL provides persistent storage for the application's users, restaurant c
 |---|---:|
 | Restaurants | 120 |
 | Dishes | 3,000 |
-| Original Intent Categories | 40 |
+| Original Intents | 40 |
 
 The supplied dataset identifiers are preserved.
 
@@ -219,4 +243,136 @@ The database supports:
 - Restaurant information.
 - Restaurant menus and dishes.
 - Cart data.
-- Order
+- Order information.
+- Order lifecycle and status information.
+- Application-related persistent records.
+
+### Database Design
+
+The backend communicates with PostgreSQL to perform validated database operations.
+
+Database constraints and application-level validation help maintain data consistency and enforce business rules.
+
+The commerce environment uses simulated ordering operations. It does not represent a real payment processing or delivery infrastructure.
+
+## 8. Authentication and Security
+
+Security is implemented across the frontend, backend, and MCP integration.
+
+### Authentication
+
+- Users authenticate through the backend authentication APIs.
+- Protected application operations require valid authentication.
+- User-specific operations are associated with the authenticated user.
+
+### MCP Security
+
+- MCP requests require bearer-token authentication.
+- The MCP server validates tokens through the backend authentication service.
+- MCP sessions are associated with the authenticated user.
+- Tool inputs are validated before execution.
+- User authorization is enforced for commerce operations.
+
+### Order Confirmation
+
+Order placement follows an explicit confirmation workflow.
+
+1. The user requests an order preview.
+2. The backend validates the order.
+3. A confirmation is generated for the authenticated user.
+4. The user explicitly confirms the order.
+5. The backend validates the confirmation before placing the order.
+
+The language model cannot independently bypass the backend confirmation requirements.
+
+## 9. Order Lifecycle
+
+Twiggy Genie supports a simulated food-ordering lifecycle.
+
+### Order Workflow
+
+1. Search for restaurants.
+2. Retrieve the selected restaurant's menu.
+3. Add dishes to the shopping cart.
+4. Review the current cart.
+5. Preview the order.
+6. Explicitly confirm the order.
+7. Place the order.
+8. Track the order status.
+9. Cancel the order when cancellation is permitted.
+
+The backend validates order operations and maintains the authoritative order state.
+
+## 10. Deployment Architecture
+
+Twiggy Genie uses separate hosting services for its frontend, backend, MCP server, and database.
+
+| Component | Hosting Platform |
+|---|---|
+| Frontend | Cloudflare Pages |
+| Backend API | Render |
+| Remote MCP Server | Render |
+| PostgreSQL Database | Neon |
+| AI Model | Google Gemini |
+
+### Deployment URLs
+
+**Frontend Application**
+
+https://twiggy-genie-4z8.pages.dev
+
+**Backend Health Endpoint**
+
+https://twiggy-genie-backend-8h2c.onrender.com/api/health
+
+**Remote MCP Endpoint**
+
+https://twiggy-genie-mcp-0wro.onrender.com/mcp
+
+**MCP Health Endpoint**
+
+https://twiggy-genie-mcp-0wro.onrender.com/health
+
+The frontend communicates with the deployed backend API. The backend coordinates AI interactions, MCP requests, and database operations.
+
+The deployment uses free-tier hosting services, which may introduce cold starts or temporary availability limitations.
+
+## 11. Technology Stack Summary
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite 8, Tailwind CSS 4 |
+| Backend | Node.js, Express 5 |
+| Programming Languages | JavaScript, TypeScript |
+| AI Integration | Vercel AI SDK, Google Gemini |
+| Tool Integration | Model Context Protocol |
+| MCP Transport | Streamable HTTP |
+| Database | PostgreSQL 17 |
+| Database Hosting | Neon |
+| Frontend Hosting | Cloudflare Pages |
+| Backend and MCP Hosting | Render |
+| Testing | Vitest |
+| Version Control | Git, GitHub |
+
+## 12. System Limitations
+
+The current implementation is designed as a simulated food-ordering platform.
+
+The following limitations apply:
+
+- Orders are simulated rather than sent to real restaurants.
+- Payment processing is not integrated.
+- Real kitchen and delivery operations are not integrated.
+- Availability depends on the deployed hosting services.
+- Free-tier hosting may introduce cold starts and service limitations.
+- AI responses depend on the availability and behavior of the configured language model.
+
+These limitations do not change the application's core architecture or its MCP-based commerce interaction model.
+
+## 13. Conclusion
+
+Twiggy Genie demonstrates how an AI-powered food-ordering application can use natural-language interaction and the Model Context Protocol to execute structured commerce operations.
+
+The architecture combines a customer-facing React application, an Express backend, an AI agent runtime, a remote MCP server, and PostgreSQL storage.
+
+By keeping business rules, authentication, authorization, and order confirmation within the backend, the system maintains control over commerce operations while allowing users to interact through a conversational interface.
