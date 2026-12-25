@@ -1,4 +1,4 @@
-# Twiggy Genie — Backend (Phase 6: M1 Auth + M2 Commerce API + AI Genie agent + guardrail hardening)
+# Twiggy Genie — Backend (Phase 8 deployment: M1 Auth + M2 Commerce API + AI Genie agent + guardrails)
 
 Express 5 + PostgreSQL REST API for Twiggy Genie. It implements the mandatory
 **M1 (authentication & profile)** and **M2 (restaurant discovery, menus, cart, order
@@ -6,8 +6,8 @@ preview/placement/tracking/cancellation and a clearly labelled order-status simu
 requirements, plus the **Phase 5 AI Genie agent runtime** (`/api/genie/*`): a streaming
 LLM agent (AI SDK + official `@ai-sdk/mcp`) that acts only through the existing remote MCP
 server, keeps the order `confirmationId` server-side, and never gives `place_order` to the
-model. The MCP server itself lives in `../mcp-server/`; no payment gateway, real delivery
-partner or deployment is included.
+model. The MCP server itself lives in `../mcp-server/`; no payment gateway or real delivery
+partner is included. The backend is deployed on Render for the live site, with PostgreSQL on Neon.
 
 > Commerce is simulated. No payment is taken and no real kitchen or rider is contacted.
 
@@ -546,7 +546,7 @@ cd twiggy-genie\backend
 node node_modules/vitest/vitest.mjs run     # or: npm test
 ```
 
-Verified result (Phase 6): **9 test files, 147 tests passed, 0 failed** (Vitest 5 + supertest,
+Verified result (Phase 8): **9 test files, 149 tests passed, 0 failed** (Vitest 5 + supertest,
 isolated PGlite PostgreSQL per test context, real `data/` files imported in tests):
 
 | File | Tests | Coverage |
@@ -646,5 +646,6 @@ dataset import and the full API were verified against the live local PostgreSQL 
   is down or does not expose all eight tools, chat returns 503 `MCP_UNAVAILABLE` /
   `MCP_TOOLS_MISMATCH` and confirm cannot verify the cart. Each agent request opens its own
   MCP session and forwards the user's bearer token, so MCP auth rate-limit behaviour applies.
-- **No evaluation harness, voice or deployment** exists yet (`evals/` and `scripts/` remain
-  placeholders; later phases).
+- The evaluation harness exists in `../evals/` (Phase 7). `scripts/` remains a placeholder
+  for repository-level helper scripts. The backend is deployed on Render for the live site; see
+  the root `README.md` for production URLs.

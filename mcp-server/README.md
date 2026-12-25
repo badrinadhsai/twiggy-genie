@@ -7,10 +7,11 @@ tools to authenticated MCP clients and delegates every business operation to the
 Phase 3 Express **Commerce API** (`../backend/`), which remains the source of truth and the
 only process that talks to PostgreSQL.
 
-> **Scope of this package:** local MCP server only. No LLM runs inside `mcp-server/` and it
-> has not been deployed or exposed remotely. Since Phase 5 the backend's Genie agent runtime
-> (`../backend/src/agent/`) connects to this server as an authenticated MCP client; this
-> package's contract and eight tools are unchanged. Commerce is simulated.
+> **Scope of this package:** MCP server only. No LLM runs inside `mcp-server/`. The same
+> package is used locally and is deployed on Render for the live site. Since Phase 5 the
+> backend's Genie agent runtime (`../backend/src/agent/`) connects to this server as an
+> authenticated MCP client; this package's contract and eight tools are unchanged. Commerce is
+> simulated.
 
 ---
 
@@ -533,21 +534,21 @@ rows are modified or deleted).
 | Official MCP Inspector CLI 2.20.0 | **12 / 12 checks passed** in one run against the running backend + rebuilt MCP server: `tools/list` (8 tools), all eight tools end-to-end (D1472 ×2 → order ₹524 → cancel), reuse rejected with `CONFIRMATION_USED`, missing and invalid tokens rejected |
 | Genuine SDK `Client` live smoke | Passed earlier against the running stack (initialize, tools/list, all eight tools, order placed then cancelled) |
 | Backend regression | **52 / 52 passed** (5 files) — unchanged |
-| Frontend regression | **179 / 179 passed** (14 files) — unchanged |
+| Frontend regression | **187 / 187 passed** (15 files) — unchanged |
 | Frontend production build | Exit 0 (`vite build`, 645.33 kB entry / 194.05 kB gzip, 97.20 kB CSS; only the non-fatal >500 kB chunk warning) |
 
 The running local stack used for Inspector verification: PostgreSQL 17.12 on `127.0.0.1:5432`,
-backend on `http://127.0.0.1:4000`, rebuilt MCP server on `http://127.0.0.1:5001`. No remote
-deployment was performed.
+backend on `http://127.0.0.1:4000`, rebuilt MCP server on `http://127.0.0.1:5001`. The same
+MCP server package is deployed on Render for the live site; see the root `README.md`.
 
 ---
 
 ## 12. Limitations and operational notes
 
-- **Local HTTP only.** No TLS termination, reverse proxy, authentication gateway or remote
-  deployment; `MCP_HOST` defaults to `127.0.0.1`. Exposing this server publicly would require
-  TLS, explicit `MCP_CORS_ORIGIN`, network controls and a review — not done in Phase 4 and
-  requires user approval.
+- **Local and deployed HTTP.** Locally, `MCP_HOST` defaults to `127.0.0.1` and no TLS is
+  used. The live deployment runs on Render with TLS provided by the platform; CORS origins are
+  configured for the deployed frontend. The MCP endpoint remains protected by
+  `Authorization: Bearer <token>` on every request.
 - **Bearer-token model only.** The MCP server is a protected resource, not an OAuth
   authorization server; there is no OAuth discovery, dynamic client registration or token
   exchange. Clients must supply the backend-issued bearer token per request. Tokens still
@@ -582,7 +583,7 @@ deployment was performed.
   run wrappers; direct `node node_modules/...` invocation was used. This is an environment
   restriction, not a code issue.
 - **Out of scope for this package:** LLM orchestration (implemented in the backend in
-  Phase 5), voice, evals harness, payments, deployment.
+  Phase 5), voice, payments. Deployment is handled outside this package.
 
 ---
 

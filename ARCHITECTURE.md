@@ -1,22 +1,25 @@
-# Twiggy Genie — Architecture (Phase 6)
+# Twiggy Genie — Architecture (Phase 8 deployment)
 
-This document describes the **implemented Phase 6 system**: complete server-enforced
-guardrails (allergens incl. fail-closed uncertain data, diets, budget approval, prompt
-injection, closed kitchens, order-confirmation abuse) on top of the Phase 5 AI Genie agent
-runtime in the backend (`backend/src/agent/`, `/api/genie/*`) and the streaming `/genie`
-frontend, built on the Phase 4 M3 remote MCP server (`mcp-server/`, eight tools), the Phase 3
-commerce API on Express + PostgreSQL, the dataset importer, and the API-integrated React SPA. Sections marked
-**Planned** describe later phases and are not implemented.
+This document describes the **implemented system through Phase 8**: live deployment on
+Cloudflare Pages, Render and Neon PostgreSQL, plus complete server-enforced guardrails
+(allergens incl. fail-closed uncertain data, diets, budget approval, prompt injection, closed
+kitchens, order-confirmation abuse) on top of the Phase 7 evaluation harness, the Phase 5 AI
+Genie agent runtime in the backend (`backend/src/agent/`, `/api/genie/*`) and the streaming
+`/genie` frontend, built on the Phase 4 M3 remote MCP server (`mcp-server/`, eight tools),
+the Phase 3 commerce API on Express + PostgreSQL, the dataset importer, and the
+API-integrated React SPA. Sections marked **Planned** describe later phases and are not
+implemented.
 
-Everything is implemented **locally only**: the MCP server listens on loopback HTTP
-(`http://127.0.0.1:5001/mcp` by default), the backend on `127.0.0.1:4000`; nothing has been
-deployed or exposed remotely. On this machine a free-tier Google Gemini key is configured
-only in the gitignored `backend/.env`, and `GET /api/genie/status` reports
-`configured: true` (`google`, `gemini-3.5-flash-lite`). Real Gemini inference, SSE streaming,
-live MCP tool calls, DB-backed cart updates, preview, explicit confirmation and order
-placement were verified end-to-end locally on desktop and mobile; scripted/delegating models
-still cover the automated test suite. Without a key, status honestly reports
-`configured: false`, chat returns 503 `AI_NOT_CONFIGURED`, and the UI disables the composer.
+The same application runs locally and in production. Locally, the MCP server listens on
+loopback HTTP (`http://127.0.0.1:5001/mcp` by default) and the backend on `127.0.0.1:4000`.
+In production, the frontend is served by Cloudflare Pages, the backend and MCP server by
+Render, and PostgreSQL by Neon. A free-tier Google Gemini key is configured only in the
+backend environment, and `GET /api/genie/status` reports `configured: true` (`google`,
+`gemini-3.5-flash-lite`) when it is set. Real Gemini inference, SSE streaming, live MCP tool
+calls, DB-backed cart updates, preview, explicit confirmation and order placement were
+verified end-to-end locally on desktop and mobile; scripted/delegating models still cover the
+automated test suite. Without a key, status honestly reports `configured: false`, chat
+returns 503 `AI_NOT_CONFIGURED`, and the UI disables the composer.
 
 ---
 
@@ -776,7 +779,7 @@ Integration tests are additive only (new unique users/orders through public APIs
 dataset or existing rows are changed. Each run spawns fresh backend instances, so the
 backend's in-memory rate limiter starts fresh for those processes.
 
-### 7.2 Backend — 147 tests / 9 files (Vitest + supertest + PGlite)
+### 7.2 Backend — 149 tests / 9 files (Vitest + supertest + PGlite)
 
 - `tests/helpers.js` creates an isolated in-memory PGlite context per test (fresh migrations),
   `createApp({ db, config })`, supertest agent and helpers (`signupUser`, `addToCart`,
@@ -829,7 +832,7 @@ backend's in-memory rate limiter starts fresh for those processes.
   guardrails, the ₹2,000 boundary, closed kitchen, forged/cross-user/reused/modified/expired
   confirmations, cross-user tracking/cancellation and an adversarial R023 chat turn.
 
-### 7.3 Frontend — 179 tests / 14 files (Vitest + Testing Library + jsdom)
+### 7.3 Frontend — 187 tests / 15 files (Vitest + Testing Library + jsdom)
 
 - `src/test/setup.js` stubs `fetch` with the in-memory mock backend; since Phase 5 it also
   polyfills `ReadableStream` from `node:stream/web` because jsdom lacks it and the real
@@ -858,9 +861,9 @@ backend's in-memory rate limiter starts fresh for those processes.
 
 **Phase 5 — performed in this phase (final live verification included):**
 
-- **Automated tests (current, after Phase 6):** **374 passed / 0 failed** across 26 files —
-  backend 147 (9 files: system 8, catalog 13, auth 9, cart 9, orders 13, phase6Guardrails 23,
-  genieRoutes 24, genieAgent 43, genieLiveMcp 5), frontend 179 (14 files), MCP 48 (3 files:
+- **Automated tests (current, after Phase 8):** **395 passed / 0 failed** across 28 files —
+  backend 149 (9 files: system 8, catalog 13, auth 9, cart 9, orders 13, phase6Guardrails 23,
+  genieRoutes 24, genieAgent 45, genieLiveMcp 5), frontend 187 (15 files), MCP 48 (3 files:
   30 MCP server unit, 4 commerce client unit, 14 live integration). MCP typecheck
   (`tsc -p tsconfig.json --noEmit`) exit 0.
 - **Phase 6 guardrail validation:** backend `phase6Guardrails.test.js` 23/23, 5 real
@@ -1073,14 +1076,16 @@ backend's in-memory rate limiter starts fresh for those processes.
 
 ## 9. Later phases (planned, not implemented) and hardening options
 
-- **Later phases — evaluation harness:** automated evaluation of ≥ 25 intents against the live
-  agent, plus provider/model quality benchmarks. The `evals/` and `scripts/` folders remain
-  placeholders. Live real-provider inference is now verified with the configured free-tier
-  Gemini key, but no evaluation results have been run or claimed yet.
+- **Evaluation harness:** `evals/` contains the Phase 7 reproducible harness with scripted E2E
+  and live Gemini modes over the original 40 intents, plus 11 automated tests. `scripts/`
+  remains a placeholder for repository-level helper scripts. Live real-provider inference is
+  verified with the configured free-tier Gemini key.
 - **Voice, group ordering, payments, real delivery:** not implemented.
-- **Deployment:** the MCP server and backend are local-only. Exposing the MCP server remotely
-  would require TLS/reverse proxy, explicit CORS origins, network controls, session-store and
-  rate-limit review, and explicit user approval — none performed.
+- **Deployment:** the frontend is deployed to Cloudflare Pages, the backend and MCP server to
+  Render, and PostgreSQL to Neon PostgreSQL. Production URLs are listed in the root
+  `README.md`. The MCP endpoint remains protected by `Authorization: Bearer <token>` on every
+  request; CORS origins are configured for the deployed frontend. Commerce is still
+  simulated.
 - **Hardening options:** a dedicated auth-validation path or short-lived validated-session
   cache to avoid sharing `/api/auth` rate limits with per-request MCP validation; HTTP-only
   cookies + CSRF for the SPA; distributed rate limiting; refresh-token rotation; email

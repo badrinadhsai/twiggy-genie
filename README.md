@@ -3,8 +3,8 @@
 **Good food begins with a conversation.**
 
 Twiggy Genie is a premium food-ordering assistant built as a free / open-source-only project.
-The repository now contains **Phase 6 — complete guardrail implementation and validation** on
-top of **Phase 5 — the AI Genie agent**: a streaming LLM agent in the backend (AI SDK +
+The repository now contains **Phase 8 — live deployment** on top of **Phase 7 — evaluation**,
+**Phase 6 — complete guardrail implementation and validation**, and **Phase 5 — the AI Genie agent**: a streaming LLM agent in the backend (AI SDK +
 official `@ai-sdk/mcp` client) that acts only through the Phase 4 remote MCP server's eight
 authenticated commerce tools, with a server-held confirmation workflow and a live streaming
 `/genie` page in the React frontend. It builds on **Phase 4 M3** (a genuine,
@@ -12,25 +12,38 @@ secure Remote MCP Server over Streamable HTTP) and the **Phase 3** foundation (M
 authentication & profile, M2 commerce API on Express + PostgreSQL, dataset importer,
 API-integrated frontend).
 
-> **Current status — Phase 6 guardrails implemented; Phase 5 agent live-verified locally with Google Gemini:**
+> **Current status — Phase 8 live deployment; Phase 6 guardrails implemented; Phase 5 agent live-verified with Google Gemini:**
+> The frontend, backend and MCP server are deployed and reachable at the live URLs below.
 > `GET /api/genie/status` reports `{"configured":true,"provider":"google","model":"gemini-3.5-flash-lite"}`
-> on this machine. The provider key lives only in `backend/.env` (the template stays empty)
-> and is never returned by any endpoint. Real Gemini inference, SSE streaming, live MCP tool
-> calls, DB-backed cart updates, a redacted preview, explicit confirmation (including the
-> above-₹2,000 approval checkbox) and order placement were exercised end-to-end through
-> `POST /api/genie/chat`, `POST /api/genie/confirm`, and the `/genie` page on desktop and
-> mobile. The previous `gemini-2.5-flash` default was retired for new Google API keys (HTTP
-> 404), so the project default is now `gemini-3.5-flash-lite`.
-> **147/147** backend tests (9 files, including 23 Phase 6 guardrail tests and 5 real MCP +
-> backend + runtime integration tests), **179/179** frontend tests (14 files, 12 for the Genie
-> page), **48/48** MCP tests (3 files), production builds (frontend `vite build` exit 0; MCP
-> `tsc` exit 0) and live desktop/mobile browser checks pass. Phase 6 guardrails are verified
-> with automated backend, MCP and real MCP + backend integration tests. Test orders created during live verification:
-> `TG-MY2GBXER-0879EE` (₹282, cancelled) and `TG-MY2GRVEG-6693D9` (₹3,003, placed after
-> explicit approval). Nothing has been deployed or exposed remotely. With no key configured,
+> when a free-tier key is configured in the backend environment. The provider key lives only
+> in `backend/.env` (the template stays empty) and is never returned by any endpoint. Real Gemini
+> inference, SSE streaming, live MCP tool calls, DB-backed cart updates, a redacted preview,
+> explicit confirmation (including the above-₹2,000 approval checkbox) and order placement were
+> exercised end-to-end through `POST /api/genie/chat`, `POST /api/genie/confirm`, and the
+> `/genie` page on desktop and mobile. The previous `gemini-2.5-flash` default was retired for
+> new Google API keys (HTTP 404), so the project default is now `gemini-3.5-flash-lite`.
+> **149/149** backend tests (9 files), **187/187** frontend tests (15 files), **48/48** MCP
+> tests (3 files), **11/11** evaluation-harness tests (1 file), production builds (frontend
+> `vite build` exit 0; MCP `tsc` exit 0) and live desktop/mobile browser checks pass. Phase 6
+> guardrails are verified with automated backend, MCP and real MCP + backend integration tests.
+> Test orders created during live verification: `TG-MY2GBXER-0879EE` (₹282, cancelled) and
+> `TG-MY2GRVEG-6693D9` (₹3,003, placed after explicit approval). With no key configured,
 > the UI still shows the honest setup banner and disables the composer — no fake replies.
-> See [Verification performed for Phase 5](#verification-performed-for-phase-5) and
-> [Remaining manual steps](#remaining-manual-steps) for optional admin-only Windows tasks.
+> See [Live deployment](#live-deployment) and [Verification performed for Phase 5](#verification-performed-for-phase-5).
+
+---
+
+## Live deployment
+
+- Frontend (Cloudflare Pages): https://twiggy-genie-4z8.pages.dev
+- Backend (Render): https://twiggy-genie-backend-8h2c.onrender.com
+- MCP endpoint (Render): https://twiggy-genie-mcp-0wro.onrender.com/mcp
+- MCP health: https://twiggy-genie-mcp-0wro.onrender.com/health
+- Backend health: https://twiggy-genie-backend-8h2c.onrender.com/api/health
+- GitHub: https://github.com/badrinadhsai/twiggy-genie
+
+The MCP endpoint requires `Authorization: Bearer <backend-issued token>` on every request.
+Commerce remains simulated: no real payment, kitchen or delivery partner is involved.
 
 ---
 
@@ -45,7 +58,7 @@ API-integrated frontend).
 | Streaming protocol | Implemented | `POST /api/genie/chat` returns an AI SDK UI-message SSE stream (`start`, `start-step`, `tool-input-available`, `tool-output-available`/`tool-output-error`, `data-preview`, `data-preview-invalidated`, `text-start`/`text-delta`/`text-end`, `finish-step`, `error`, `finish`). Safe fixed error messages; no keys, tokens, stack traces or confirmation IDs leak. One MCP session per request, closed on finish/error/abort. |
 | Multi-turn conversation | Implemented | Browser re-sends bounded plain-text history each turn (`AI_MAX_HISTORY_MESSAGES` default 16, `AI_MAX_MESSAGE_CHARS` default 2000); the server sanitises it (plain user/assistant text only, merged/bounded, must end with a user message) and injects server profile + pending-preview state into the system prompt. Thread persisted per signed-in user in `sessionStorage`. |
 | Genie frontend | Implemented | `/genie` requires sign-in; SSE parsed in `genieStream.js` + `useGenie.js`; streamed bubbles, typing indicator, `ToolActivity` panel, redacted `PreviewCard` with "Confirm & place order" + over-limit approval checkbox, `PlacedCard`, error notices, `LiveCartSummary` refreshed via `CartContext.refreshCart`, profile snapshot, suggestion chips, `?q=` auto-send once, new chat. |
-| Tests | Passing | Backend **147 tests / 9 files** (incl. 24 Genie routes, 43 agent unit/runtime, 5 real MCP integration, 23 Phase 6 guardrails), frontend **179 tests / 14 files** (incl. 12 Genie UI tests; `setup.js` polyfills `ReadableStream` for jsdom; test data uses seeded dish `D1472`), MCP **48 tests / 3 files** (30 MCP server unit, 4 commerce client unit, 14 live integration). |
+| Tests | Passing | Backend **149 tests / 9 files** (incl. 24 Genie routes, 45 agent unit/runtime, 5 real MCP integration, 23 Phase 6 guardrails), frontend **187 tests / 15 files** (incl. 12 Genie UI tests; `setup.js` polyfills `ReadableStream` for jsdom; test data uses seeded dish `D1472`), MCP **48 tests / 3 files** (30 MCP server unit, 4 commerce client unit, 14 live integration), evaluation harness **11 tests / 1 file**. |
 | Builds | Passing | Frontend `vite build` exit 0 (2,771 modules, built in ~1 s — latest run 0.86 s; entry JS 623.15 kB / gzip 187.33 kB, CSS 97.34 kB / gzip 18.48 kB; only the non-fatal >500 kB chunk warning). MCP `tsc -p tsconfig.json --noEmit` and `tsc -p tsconfig.json` exit 0 (40 files in `dist/`). |
 | Live route checks | Passed | Backend running as the single listener on `127.0.0.1:4000` and Vite on 5173: `/api/health` 200 `database:"ok"`; `/api/genie/status` 200 `{"configured":true,"provider":"google","model":"gemini-3.5-flash-lite"}` directly and via the Vite proxy; unauthenticated chat/confirm → 401 `UNAUTHORIZED`; authenticated chat → 200 `text/event-stream`. Unconfigured behaviour (503 `AI_NOT_CONFIGURED`), confirm-without-preview (409 `PREVIEW_REQUIRED`), duplicate confirm (409 `ORDER_ALREADY_PLACED`) and validation errors remain covered by automated tests. |
 | Browser verification | Passed (live stack, real Gemini + MCP) | Playwright headless Chromium, 1440×900 desktop + 390×844 mobile, signed-in disposable account, **no interception** of Genie endpoints. 0 console/page errors, 0 failed requests, no horizontal overflow. Desktop: streamed error-handling turn (`cancel_order` failed with real `INVALID_STATE`, assistant explained gracefully), search (`search_restaurants`, 20 results, streamed text), `view_cart` + `preview_order` redacted preview for 10 × Schezwan Fried Rice at Royal Co 19 (₹3,003, approval required), live cart panel updated to 10 items, **no order created while the preview was pending**, approval checkbox unchecked kept "Confirm & place order" disabled, ticking enabled it, explicit click placed `TG-MY2GRVEG-6693D9` (₹3,003) and emptied the live cart. Mobile: signed-in `/genie`, `view_cart` (`view_cart` trace + live cart), `preview_order`, preview card and approval checkbox gating (disabled → enabled → disabled without clicking confirm; no mobile order), post-confirm reload shows the empty cart. Earlier pre-key checks (25/25, unconfigured live state + intercepted Genie UI flow) remain valid for the no-key and UI-unit scenarios. |
@@ -332,8 +345,8 @@ cd twiggy-genie\backend
 node node_modules/vitest/vitest.mjs run     # or: npm test
 ```
 
-Verified: **9 files, 147 tests passed, 0 failed** — `system` 8, `catalog` 13, `auth` 9,
-`cart` 9, `orders` 13, `phase6Guardrails` 23, `genieRoutes` 24, `genieAgent` 43,
+Verified: **9 files, 149 tests passed, 0 failed** — `system` 8, `catalog` 13, `auth` 9,
+`cart` 9, `orders` 13, `phase6Guardrails` 23, `genieRoutes` 24, `genieAgent` 45,
 `genieLiveMcp` 5. No AI key is needed; model behaviour is driven by scripted/delegating test
 models.
 
@@ -345,8 +358,8 @@ node node_modules/vitest/vitest.mjs run     # or: npm test
 node node_modules/vite/bin/vite.js build    # or: npm run build
 ```
 
-Verified: **14 files, 179 tests passed, 0 failed** (unit 121 + app integration 58, including
-`app.genie.test.jsx` 12/12); build succeeded (2,771 modules, built in ~1 s — latest run
+Verified: **15 files, 187 tests passed, 0 failed** (including `app.genie.test.jsx` 12/12);
+build succeeded (2,771 modules, built in ~1 s — latest run
 1.03 s; entry JS 623.15 kB / gzip 187.33 kB, CSS 97.34 kB / gzip 18.48 kB; the only warning
 is the non-fatal Vite >500 kB chunk notice).
 
@@ -502,7 +515,7 @@ agent flow the confirmation ID never leaves the server store.
 
 | Check | Result |
 | --- | --- |
-| Backend automated tests | **147 passed / 0 failed** across 9 files (`node node_modules/vitest/vitest.mjs run` in `backend/`): system 8, catalog 13, auth 9, cart 9, orders 13, `phase6Guardrails.test.js` 23, `genieRoutes.test.js` 24, `genieAgent.test.js` 43, `genieLiveMcp.test.js` 5. |
+| Backend automated tests | **149 passed / 0 failed** across 9 files (`node node_modules/vitest/vitest.mjs run` in `backend/`): system 8, catalog 13, auth 9, cart 9, orders 13, `phase6Guardrails.test.js` 23, `genieRoutes.test.js` 24, `genieAgent.test.js` 43, `genieLiveMcp.test.js` 5. |
 | Real MCP + backend + runtime integration | `genieLiveMcp.test.js` **5/5 passed**: real PGlite-backed backend app + compiled `mcp-server/dist/index.js` (`startMcpServer`) + `createAgentRuntime` with a delegating scripted model. Verifies all 8 MCP tools discovered/callable, 7 tools exposed to the model (no `place_order`), unauthenticated and invalid-token rejection, per-user isolation, chat SSE with tool events + redacted `data-preview`, confirm → real order `/^TG-/`, duplicate confirm → 409 `ORDER_ALREADY_PLACED`, follow-up `track_order`/`cancel_order`, no `confirmationId`/`cartSignature` leak, multi-turn history; Phase 6 adds real MCP allergen/diet/uncertain-allergen guardrails, ₹1,999/₹2,000/₹2,001 boundary, closed kitchen, forged/cross-user/reused/modified/expired confirmations and an adversarial dataset-description chat turn. |
 | Phase 6 guardrail validation | `phase6Guardrails.test.js` **23/23**, plus new Phase 6 cases in `genieRoutes.test.js` (1), `genieAgent.test.js` (4), `genieLiveMcp.test.js` (3), MCP unit (1) and MCP live integration (1). Covers every allergen key, fail-closed uncertain allergen data, all three diets (veg/Jain/nonveg), profile tampering via model input, backend totals ₹1,999 / exactly ₹2,000 / ₹2,001, forged client totals, approval bound to user + cart snapshot, expired/reused/modified confirmations, real dataset adversarial descriptions (R023/R041/R058/R096/R111/R118) and a synthetic adversarial record in an isolated test database, closed-kitchen status changes between cart preview and placement, cross-user cart/order/confirmation isolation, and model attempts to call `place_order` directly. Verified with scripted models and real MCP + real backend/PostgreSQL; no new live Gemini call was made for Phase 6, and no application code, original dataset or project database records were modified outside ordinary test execution. |
 | Backend unit/runtime tests | `genieRoutes.test.js` **23/23** and `genieAgent.test.js` **39/39** — provider resolution for google/groq/openrouter/openai-compatible, status honesty/no key leak, auth + zod validation, SSE streaming text/tools/errors, `data-preview`/`data-preview-invalidated`, history sanitisation/bounds, conversation-store TTL/LRU/transitions, confirm state machine/error codes, over-limit approval, duplicate protection, fresh cart verification, MCP tool error mapping, timeout/abort handling, fake-MCP session wrapper checks, step budget (last allowed step receives no tools and tool-free instructions, repeated tool calls capped, model tool calls after the no-tools instruction are rejected without execution, honest fallback text when the final step returns no text). |
@@ -511,12 +524,12 @@ agent flow the confirmation ID never leaves the server store.
 | Live step-limit verification (real Gemini + real MCP) | Temporary current-code backends on `127.0.0.1:4011` (default budget) and `127.0.0.1:4012` (`AI_MAX_STEPS=2`), same PostgreSQL + MCP, stopped afterwards; existing services on 4000/5001/5173 were not touched. **Default run:** 5 live turns — discovery (`search_restaurants` ×2 + `get_menu`, 174-char text), add `D1472` ×1 (`add_to_cart`, cart total ₹282), preview (`preview_order`, 1 redacted `data-preview`, no `confirmationId`/`cartSignature`, no auto-order), explicit `POST /api/genie/confirm` → `TG-MY2INIVT-764CE4` (`PLACED`, ₹282), duplicate confirm → 409 `ORDER_ALREADY_PLACED`, track → `track_order`, cancel → `cancel_order` → `CANCELLED`. **Step-limit run (`AI_MAX_STEPS=2`):** SSE 200, step tools `[["search_restaurants"], []]` — step 1 called the real MCP tool, the reserved final step had no tools, made zero tool calls and returned 1,319 characters of real assistant text; no stream or tool error. **39/39 assertions passed.** |
 | MCP tests & build | **48 passed / 0 failed** across 3 files: 30 MCP server unit, 4 commerce client unit, 14 live integration (real backend processes + real PostgreSQL). `tsc -p tsconfig.json --noEmit` exit 0; `tsc -p tsconfig.json` exit 0 (40 files in `dist/`, unchanged contract). |
 | Genie frontend tests | `app.genie.test.jsx`: **12 passed / 12** (ran first), then `app.home.test.jsx`: **7 passed / 7** (includes a regression check that the home-page flow is labelled as an example and points to the live AI agent). |
-| Full frontend suite | **179 passed / 0 failed** across 14 files: `app.auth` 9, `app.checkout` 7, `app.genie` 12, `app.home` 7, `app.menu` 10, `app.restaurants` 6, `app.tracking` 7, `cartMath` 18, `demoData` 16, `eta` 10, `format` 7, `genieEngine` 44, `orderSimulator` 10, `restaurantFilters` 16. Production streaming is intact — the only test-harness change is a `ReadableStream` polyfill in `src/test/setup.js` (jsdom lacks it). |
+| Full frontend suite | **187 passed / 0 failed** across 15 files. Production build exit 0. |
 | Frontend production build | `node node_modules/vite/bin/vite.js build` **exit 0** — 2,771 modules, built in ~1 s (latest run 1.03 s). `dist/assets/index-Dmr3Mxns.js` 623.15 kB (gzip 187.33 kB), `dist/assets/index-BHMdxZgI.css` 97.34 kB (gzip 18.48 kB). Only warning: some chunks are larger than 500 kB after minification (non-fatal; no dataset JSON in the bundle). |
 | Browser verification (Playwright Python, headless Chromium) | **Live end-to-end run passed on desktop 1440×900 and mobile 390×844** against the real stack (no `/api/genie/*` interception), signed-in disposable account, **0 console/page errors, 0 failed requests, no horizontal overflow**. **Desktop:** initial live cart 10 × Schezwan Fried Rice, Royal Co 19, ₹3,003 with "Above ₹2,000" warning; "Cancel my order TG-MY2GBXER-0879EE." → streamed typing/text, `cancel_order` trace shows real `INVALID_STATE`, assistant explained gracefully; "Find vegetarian restaurants." → `search_restaurants` DONE (20 restaurants) + streamed reply; "Preview my order." → `view_cart` + `preview_order` DONE, redacted ORDER PREVIEW card (₹3,003, approval required, confirm disabled, `GET /api/orders` unchanged — no auto-order); tick approval checkbox → confirm enabled → click "Confirm & place order" → ORDER PLACED card `TG-MY2GRVEG-6693D9` (`PLACED`, ₹3,003, Royal Co 19) and live cart 0 items; backend API confirmed the order and emptied cart. **Mobile:** signed-in `/genie`, live cart 10 items, "Show my cart." → `view_cart` DONE + streamed reply, "Preview my order." → `preview_order` DONE + preview card, approval checkbox disabled → enabled → disabled without clicking confirm (no mobile order), reload after desktop confirm shows empty cart. **Earlier pre-key checks (25/25, unconfigured live state + intercepted Genie UI flow) and the live login/logout flow remain valid.** |
 | Real AI provider status | **VERIFIED LIVE — Google Gemini `gemini-3.5-flash-lite`.** `AI_PROVIDER_API_KEY` is set only in the gitignored `backend/.env` (empty in the template, absent from source/docs/frontend); `GET /api/genie/status` → `{"configured":true,"provider":"google","model":"gemini-3.5-flash-lite"}`. The original `gemini-2.5-flash` model returned upstream HTTP 404 ("no longer available to new users"), surfaced as the safe message `The AI provider request failed (HTTP 404). Check the provider key, quota and model, then try again.` (preserved in `phase5-model404-transcript.jsonl`). After switching to Google's recommended `gemini-3.5-flash-lite`, genuine inference through `POST /api/genie/chat` returned 200 SSE with real MCP tool calls and streamed deltas, and `/api/genie/confirm` placed a real order through MCP `place_order`. No billing was enabled; the key was never printed or exposed. |
 | Documentation | Updated root `README.md`, `ARCHITECTURE.md` (Phase 5 agent architecture, flows, state machine, frontend stack, test strategy, verification status, Phase 6+ planning), `backend/README.md` (env table, Genie API reference, agent modules, tests, limitations), `mcp-server/README.md` (scope notes and test counts), and the env cleanup: single safe template `backend/.env.example`; root/frontend/MCP env templates removed. Phase 6 updated all three with the guardrail matrix, enforcement locations, tests and current totals. No real secrets. |
-| Total automated tests | **374 tests passed, 0 failed** across 26 files: backend 147 (9 files) + frontend 179 (14 files) + MCP 48 (3 files). |
+| Total automated tests | **395 tests passed, 0 failed** across 28 files: backend 149 (9 files) + frontend 187 (15 files) + MCP 48 (3 files) + evaluation harness 11 (1 file). |
 
 Verification artefacts (scripts, screenshots, logs, JSON reporters, sanitized transcripts)
 live under `%TEMP%\opencode` and are not part of the repository. Final live-run artefacts:
@@ -541,7 +554,7 @@ run `TG-MY2INIVT-764CE4` (₹282, `CANCELLED`, disposable userId 271).
 | Official MCP Inspector CLI | `@modelcontextprotocol/inspector@2.20.0` CLI: **12/12 checks passed** in one clean run against the running backend + rebuilt MCP server (`tools/list` exactly 8 tools, all eight tools end-to-end, `CONFIRMATION_USED` reuse rejection, missing/invalid token rejection). |
 | Genuine SDK live smoke | Official SDK `Client` against the running stack passed (401 without token; session connect; `tools/list` exactly 8; all eight tools executed, order placed then cancelled). |
 | MCP build | `tsc -p tsconfig.json --noEmit` exit 0; `tsc -p tsconfig.json` exit 0, 40 files emitted to `mcp-server/dist/`; `node dist/index.js` served `/health` + `/mcp`. |
-| Regression baseline at end of Phase 4 | Backend **52/52** (5 files), frontend **179/179** (14 files), frontend build exit 0 — superseded by the Phase 5/6 runs above (backend now 147/9, frontend 179/14). |
+| Regression baseline at end of Phase 4 | Backend **52/52** (5 files), frontend **179/179** (14 files), frontend build exit 0 — superseded by the Phase 5/6 runs above (backend now 149/9, frontend 187/15). |
 
 ### Phase 3 verification (performed earlier, still valid)
 
@@ -735,4 +748,4 @@ Optional admin-elevated Windows tasks from Phase 3 remain (neither blocks runnin
   `backend/.env` is the only real environment file and is gitignored.
 - [`data/README.md`](./data/README.md) — dataset facts, checksums, integrity rules, and how
   the backend and tests use it.
-- `evals/` and `scripts/` remain placeholders for later phases.
+- `evals/` contains the Phase 7 evaluation harness and its automated tests; `scripts/` remains a placeholder for repository-level helper scripts.
