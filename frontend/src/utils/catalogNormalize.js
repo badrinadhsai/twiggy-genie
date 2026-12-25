@@ -15,10 +15,32 @@ const CUISINE_IMAGES = {
   Biryani: { image: "/images/r-biryani-card.webp", hero: "/images/r-biryani-hero.webp" },
   Healthy: { image: "/images/r-green-card.webp", hero: "/images/r-green-hero.webp" },
   Chinese: { image: "/images/r-wok-card.webp", hero: "/images/r-wok-hero.webp" },
-  Desserts: { image: "/images/cuisine-cafe.webp", hero: "/images/r-casa-hero.webp" },
-  Seafood: { image: "/images/cuisine-south-indian.webp", hero: "/images/r-madras-hero.webp" },
-  "Street Food": { image: "/images/r-dosa-card.webp", hero: "/images/r-dosa-hero.webp" },
+  Desserts: { image: "/images/r-casa-card.webp", hero: "/images/r-casa-hero.webp" },
+  Seafood: { image: "/images/r-seafood-card.webp", hero: "/images/r-seafood-hero.webp" },
+  "Street Food": { image: "/images/cuisine-street-food.webp", hero: "/images/cuisine-street-food.webp" },
 };
+
+// Restaurant-name keywords take priority over cuisine so a "Biryani ..." restaurant
+// never inherits an unrelated image from a broad cuisine/category mapping.
+const RESTAURANT_NAME_IMAGES = [
+  { pattern: /biryani/i, images: { image: "/images/r-biryani-card.webp", hero: "/images/r-biryani-hero.webp" } },
+  { pattern: /dosa|idli|vada|tiffin|uttapam/i, images: { image: "/images/r-dosa-card.webp", hero: "/images/r-dosa-hero.webp" } },
+  { pattern: /chaat|pani\s*puri|bhel|pav\s*bhaji/i, images: { image: "/images/r-chaat-card.webp", hero: "/images/r-chaat-hero.webp" } },
+  { pattern: /coastal|seafood|fish|prawn|crab|shrimp/i, images: { image: "/images/r-seafood-card.webp", hero: "/images/r-seafood-hero.webp" } },
+  { pattern: /grill|burger/i, images: { image: "/images/r-burger-card.webp", hero: "/images/r-burger-hero.webp" } },
+  { pattern: /pizza/i, images: { image: "/images/cuisine-italian.webp", hero: "/images/cuisine-italian.webp" } },
+  { pattern: /chinese|dragon|wok|noodle|manchurian|momos?|fried\s*rice/i, images: { image: "/images/r-wok-card.webp", hero: "/images/r-wok-hero.webp" } },
+  { pattern: /\b(sweet|dessert|ice(?:\s*cream)?|cake|gulab|brownie|pastry|pudding)\b/i, images: { image: "/images/r-casa-card.webp", hero: "/images/r-casa-hero.webp" } },
+  { pattern: /cafe|coffee|chai|latte|cappuccino/i, images: { image: "/images/cuisine-cafe.webp", hero: "/images/cuisine-cafe.webp" } },
+];
+
+function restaurantImages(raw) {
+  const name = String(raw?.name ?? "");
+  for (const entry of RESTAURANT_NAME_IMAGES) {
+    if (entry.pattern.test(name)) return entry.images;
+  }
+  return CUISINE_IMAGES[raw?.cuisine] ?? FALLBACK_IMAGES;
+}
 
 const FALLBACK_IMAGES = { image: "/images/r-spice-card.webp", hero: "/images/r-spice-hero.webp" };
 
@@ -111,7 +133,7 @@ export function normalizeRestaurant(raw) {
   const nonVegCount = Number(raw.nonVegCount ?? raw.non_veg_count ?? 0);
   const eggCount = Number(raw.eggCount ?? raw.egg_count ?? 0);
   const jainCount = Number(raw.jainCount ?? raw.jain_count ?? 0);
-  const images = CUISINE_IMAGES[raw.cuisine] ?? FALLBACK_IMAGES;
+  const images = restaurantImages(raw);
   return {
     ...raw,
     id,
