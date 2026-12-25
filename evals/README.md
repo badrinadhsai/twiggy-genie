@@ -1,62 +1,332 @@
-# Evals — Phase 7 Evaluation Harness
+# Twiggy Genie — Evaluation Framework
 
-This directory contains the reproducible **Phase 7 evaluation harness** for Twiggy Genie.
-It evaluates the **original unmodified 40 intents** in [`../data/intents.json`](../data/intents.json)
-(SHA-256 `9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc`) end-to-end against
-an isolated Express backend (PGlite PostgreSQL seeded with the unmodified 120 restaurants and
-3,000 dishes), the real compiled Streamable HTTP MCP server (`mcp-server/dist/index.js`), and
-the real Genie agent runtime (`backend/src/agent/runtime.js`).
+## 1. Overview
 
-## Design choices
+The Twiggy Genie Evaluation Framework provides a reproducible approach to testing the application's AI-powered food-ordering workflows.
 
-- **Zero backend auth backdoors:** Instead of adding a special `POST /api/eval/token` route
-  (mentioned in the old Phase 2 placeholder note), the harness creates disposable per-intent
-  accounts via the standard `POST /api/auth/signup` endpoint inside an isolated PGlite test
-  database. Existing user data in local PostgreSQL is never touched or deleted.
-- **No Phase 1–6 source changes:** The harness imports existing runtime modules directly and
-  never weakens or bypasses guardrails.
-- **Two clearly distinguished execution modes:**
-  1. `scripted-e2e` — deterministic policy-driven `LanguageModelV3` (`eval-deterministic-v1`)
-     executing **all 40 original intents** end-to-end through real MCP HTTP calls and real
-     backend guardrails at ₹0 cost.
-  2. `live-gemini` — real configured Google Gemini (`gemini-3.5-flash-lite` via `backend/.env`)
-     with token-usage metering and honest cost reporting (`unavailable` monetary cost; free-tier
-     API key with no billing enabled).
-- **Separate supplementary probes:** `data/intents.json` does not include closed-kitchen
-  ordering, tracking, cancellation, or forged/cross-user confirmation intents. Those checks run
-  separately (`S1`–`S6`) and are never merged into the 40-intent score.
+It evaluates the original set of 40 user intents against the backend application, the compiled Streamable HTTP MCP server, and the Genie agent runtime.
 
-## Files
+The framework checks not only the assistant's response but also the resulting application state, including cart, preview, and order information.
 
-- `run.js` — CLI runner (`--mode scripted-e2e | live-gemini | both`, `--ids`, `--limit`, `--delay-ms`, `--skip-supplementary`)
-- `src/intents.js` — loads and verifies `data/intents.json` SHA-256 and count (40)
-- `src/scriptedModel.js` — deterministic policy-driven `LanguageModelV3` (NOT live LLM)
-- `src/usageMeter.js` — wraps a real `LanguageModelV3` to capture actual token usage
-- `src/sse.js` — parses AI SDK UI-message SSE streams
-- `src/evaluator.js` — checks both assistant reply and real DB/cart/preview/order state
-- `src/metrics.js` — computes task success rate, constraint violations, tool calls, latency, token usage, and cost
-- `src/supplementary.js` — separate lifecycle and guardrail probes (`S1`–`S6`)
-- `src/redaction.js` — redacts API keys, bearer tokens, and confirmation IDs from outputs
-- `src/report.js` — writes machine-readable JSON under `results/` and readable `REPORT.md`
-- `tests/evalHarness.test.js` — Vitest unit and E2E smoke tests
+The evaluation environment uses an isolated PGlite PostgreSQL database seeded with the original restaurant and dish datasets.
 
-## Reproducible commands
+### Evaluation Scope
 
-From `twiggy-genie/`:
+| Component | Description |
+|---|---|
+| Original intents | 40 |
+| Restaurants | 120 |
+| Dishes | 3,000 |
+| Backend | Express application |
+| Database | Isolated PGlite PostgreSQL |
+| MCP | Compiled Streamable HTTP server |
+| AI runtime | Genie agent runtime |
 
-```powershell
-# All 40 original intents deterministically (₹0, no external API quota)
-node evals/run.js --mode scripted-e2e
+The original intent dataset is used without modification.
 
-# Live Gemini on the 13 unique original intent templates (uses backend/.env key)
-node evals/run.js --mode live-gemini --ids 1-13 --delay-ms 1500
+**Dataset:** [`../data/intents.json`](../data/intents.json)
 
-# Evaluation harness automated tests
-cd backend; node node_modules/vitest/vitest.mjs run --config ../evals/vitest.config.js
+**SHA-256:**
+
+`9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc`
+
+## 2. Evaluation Architecture
+
+The evaluation harness connects the original intent dataset to an isolated application environment.
+
+### Execution Flow
+
+```mermaid
+flowchart TD
+    A[Original 40 Intents] --> B[Evaluation Runner]
+    B --> C[Evaluation Model]
+    C --> D[Genie Agent Runtime]
+    D --> E[Streamable HTTP MCP Server]
+    E --> F[Express Backend]
+    F --> G[(Isolated PGlite Database)]
+    F --> H[Application Results]
+    H --> I[Evaluation Engine]
+    I --> J[Metrics and Reports]
 ```
 
-## Outputs
+The harness imports the existing runtime modules directly and executes the application through its actual MCP and backend interfaces.
 
-- `results/scripted-e2e-latest.json` — raw machine-readable results for Run A
-- `results/live-gemini-latest.json` — raw machine-readable results for Run B (when executed)
-- `REPORT.md` — combined human-readable report
+It does not require modifications to the existing application guardrails.
+
+## 3. Evaluation Modes
+
+The framework supports two primary execution modes.
+
+### 3.1 Scripted End-to-End Evaluation
+
+**Mode:** `scripted-e2e`
+
+This mode uses a deterministic, policy-driven `LanguageModelV3` implementation named `eval-deterministic-v1`.
+
+It executes all 40 original intents through the real MCP HTTP interface and backend guardrails.
+
+**Characteristics:**
+
+- Deterministic execution.
+- Reproducible results.
+- No external LLM API calls.
+- No external API quota consumption.
+- ₹0 evaluation model cost.
+- Coverage of all 40 original intents.
+
+This mode is useful for repeatable functional and policy evaluation.
+
+**Important:** The scripted model is a deterministic evaluation model, not a live language model.
+
+### 3.2 Live Gemini Evaluation
+
+**Mode:** `live-gemini`
+
+This mode uses the configured Google Gemini model:
+
+`gemini-3.5-flash-lite`
+
+The model is accessed through the backend configuration in `backend/.env`.
+
+**Characteristics:**
+
+- Uses real Gemini inference.
+- Evaluates natural-language interactions.
+- Captures actual token usage.
+- Reports model usage and latency.
+- Separates live model behaviour from deterministic evaluation.
+
+Monetary cost is reported as unavailable when the configured free-tier API key has no billing enabled. Token usage and monetary cost are therefore treated as separate metrics.
+
+## 4. Supplementary Evaluation Probes
+
+The original 40-intent dataset does not contain every lifecycle and security scenario.
+
+The framework therefore runs six additional supplementary probes, identified as `S1`–`S6`.
+
+These probes are evaluated separately and are not merged into the original 40-intent score.
+
+They cover additional scenarios involving:
+
+- Closed-kitchen ordering.
+- Order tracking.
+- Order cancellation.
+- Forged confirmation attempts.
+- Cross-user confirmation attempts.
+- Additional lifecycle and guardrail behaviour.
+
+Keeping supplementary probes separate preserves the distinction between original-intent evaluation and additional security or lifecycle testing.
+
+## 5. Evaluation Methodology
+
+The evaluation engine checks both the assistant response and the actual application state.
+
+### Evaluation Dimensions
+
+| Dimension | Purpose |
+|---|---|
+| Task Success Rate | Measures successful completion of evaluation intents |
+| Constraint Violations | Identifies violations of application constraints |
+| Tool Calls | Records tool usage during execution |
+| Latency | Measures execution time |
+| Token Usage | Captures model token consumption |
+| Cost | Reports available monetary cost information |
+| Application State | Checks relevant database, cart, preview, and order results |
+
+The evaluator checks actual backend and database state instead of relying exclusively on the text generated by the assistant.
+
+This helps distinguish a response that merely claims success from an operation that actually succeeded.
+
+## 6. Security and Evaluation Isolation
+
+The evaluation framework is designed to avoid modifying existing user data or weakening application security.
+
+### Isolated Database
+
+The harness uses an isolated PGlite PostgreSQL test database seeded with the original restaurant and dish datasets.
+
+Existing data in the user's local PostgreSQL database is not touched or deleted by the evaluation harness.
+
+### Standard Authentication
+
+The harness does not introduce a special authentication backdoor.
+
+Instead, it creates disposable per-intent accounts through the existing:
+
+`POST /api/auth/signup`
+
+endpoint.
+
+This allows evaluation requests to use the standard authentication flow.
+
+### Existing Guardrails
+
+The evaluation harness imports existing application runtime modules directly.
+
+It does not modify the existing application source code or bypass its guardrails.
+
+### Sensitive Data Redaction
+
+Evaluation output includes a redaction component that removes sensitive values such as:
+
+- API keys.
+- Bearer tokens.
+- Confirmation IDs.
+
+## 7. Project Structure
+
+```text
+evals/
+├── run.js
+├── README.md
+├── vitest.config.js
+├── REPORT.md
+├── src/
+│   ├── intents.js
+│   ├── scriptedModel.js
+│   ├── usageMeter.js
+│   ├── sse.js
+│   ├── evaluator.js
+│   ├── metrics.js
+│   ├── supplementary.js
+│   ├── redaction.js
+│   └── report.js
+├── tests/
+│   └── evalHarness.test.js
+└── results/
+    ├── scripted-e2e-latest.json
+    └── live-gemini-latest.json
+```
+
+### File Responsibilities
+
+| File | Responsibility |
+|---|---|
+| `run.js` | Command-line evaluation runner |
+| `src/intents.js` | Loads and verifies the original intent dataset |
+| `src/scriptedModel.js` | Implements deterministic evaluation behaviour |
+| `src/usageMeter.js` | Captures actual model token usage |
+| `src/sse.js` | Parses AI SDK UI-message SSE streams |
+| `src/evaluator.js` | Evaluates assistant responses and application state |
+| `src/metrics.js` | Calculates evaluation metrics |
+| `src/supplementary.js` | Runs additional lifecycle and guardrail probes |
+| `src/redaction.js` | Redacts sensitive output values |
+| `src/report.js` | Generates evaluation reports |
+| `tests/evalHarness.test.js` | Automated evaluation framework tests |
+| `REPORT.md` | Human-readable evaluation report |
+| `results/` | Machine-readable evaluation results |
+
+## 8. Running the Evaluations
+
+Run the following commands from the repository root directory.
+
+### 8.1 Scripted End-to-End Evaluation
+
+Execute all 40 original intents using the deterministic evaluation model.
+
+```powershell
+node evals/run.js --mode scripted-e2e
+```
+
+This mode does not require an external LLM API call.
+
+### 8.2 Live Gemini Evaluation
+
+Execute the selected original intent templates using the configured Gemini model.
+
+```powershell
+node evals/run.js --mode live-gemini --ids 1-13 --delay-ms 1500
+```
+
+The live mode uses the configured backend environment and consumes model API quota where applicable.
+
+### 8.3 Run Both Modes
+
+```powershell
+node evals/run.js --mode both
+```
+
+### 8.4 Run Evaluation Framework Tests
+
+From the repository root:
+
+```powershell
+cd backend
+node node_modules/vitest/vitest.mjs run --config ../evals/vitest.config.js
+```
+
+### 8.5 Additional Runner Options
+
+The evaluation runner supports:
+
+| Option | Purpose |
+|---|---|
+| `--mode` | Selects `scripted-e2e`, `live-gemini`, or `both` |
+| `--ids` | Selects specific intent IDs |
+| `--limit` | Limits the number of evaluated intents |
+| `--delay-ms` | Configures delay between live evaluation requests |
+| `--skip-supplementary` | Skips supplementary probes |
+
+## 9. Evaluation Outputs
+
+The framework generates machine-readable results and a human-readable report.
+
+| Output | Description |
+|---|---|
+| `results/scripted-e2e-latest.json` | Scripted evaluation results |
+| `results/live-gemini-latest.json` | Live Gemini evaluation results, when executed |
+| `REPORT.md` | Human-readable evaluation report |
+
+The JSON files support further analysis, while the Markdown report provides a readable summary of the evaluation.
+
+## 10. Automated Testing
+
+The evaluation framework includes automated tests covering its core functionality and end-to-end smoke testing.
+
+The documented automated test baseline includes **11 passing evaluation tests**.
+
+The tests help validate:
+
+- Intent loading and dataset integrity.
+- Evaluation execution.
+- Response and state assessment.
+- Metrics calculation.
+- Supplementary probes.
+- Output redaction.
+- Report generation.
+
+## 11. Design Principles
+
+The evaluation framework follows these principles:
+
+**Reproducibility**
+
+Deterministic evaluation supports repeatable results.
+
+**Original Dataset Integrity**
+
+The original 40 intents are loaded and verified using their SHA-256 checksum.
+
+**Real Integration Paths**
+
+Evaluation uses the compiled MCP server and existing backend runtime.
+
+**Security Preservation**
+
+Existing authentication and application guardrails remain in place.
+
+**Execution Transparency**
+
+Scripted evaluation and live model evaluation are reported separately.
+
+**State-Based Verification**
+
+Evaluation considers actual application state in addition to assistant-generated responses.
+
+## 12. Conclusion
+
+The Twiggy Genie Evaluation Framework provides a structured way to assess conversational food-ordering workflows.
+
+By combining deterministic end-to-end testing, live Gemini evaluation, supplementary security probes, and application-state verification, the framework evaluates both functional behaviour and important business constraints.
+
+It provides a reproducible foundation for measuring the reliability of AI-driven commerce interactions.
