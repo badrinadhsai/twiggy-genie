@@ -171,7 +171,7 @@ The application uses the supplied restaurant and food catalogue dataset.
 |---|---:|
 | Restaurants | 120 |
 | Dishes | 3,000 |
-| Original Intent Categories | 40 |
+| Original Intents | 40 |
 
 The original dataset identifiers are preserved to maintain consistency across application operations and evaluation scenarios.
 
