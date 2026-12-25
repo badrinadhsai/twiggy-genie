@@ -7,6 +7,16 @@ import { Rating } from "./Rating";
 import { SmartImage } from "./ui/Reveal";
 import { Badge } from "./ui/Badge";
 
+const CARD_FALLBACK_IMAGE = "/images/r-spice-card.webp";
+const HERO_FALLBACK_IMAGE = "/images/r-spice-hero.webp";
+
+function handleImageError(event, fallback) {
+  const image = event.currentTarget;
+  if (image.dataset.fallbackApplied === "true") return;
+  image.dataset.fallbackApplied = "true";
+  image.src = fallback;
+}
+
 function StatusBadge({ restaurant, tone = "cream" }) {
   if (!restaurant.isOpen) {
     return (
@@ -59,6 +69,7 @@ export function RestaurantCard({ restaurant, variant = "default", className }) {
         <SmartImage
           src={restaurant.heroImage}
           alt=""
+          onError={(event) => handleImageError(event, HERO_FALLBACK_IMAGE)}
           className={cn(
             "absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]",
             closed && "saturate-[0.65]",
@@ -137,6 +148,7 @@ export function RestaurantCard({ restaurant, variant = "default", className }) {
           <SmartImage
             src={restaurant.image}
             alt=""
+            onError={(event) => handleImageError(event, CARD_FALLBACK_IMAGE)}
             className={cn(
               "absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]",
               closed && "saturate-[0.7]",
@@ -197,6 +209,7 @@ export function RestaurantCard({ restaurant, variant = "default", className }) {
         <SmartImage
           src={restaurant.image}
           alt=""
+          onError={(event) => handleImageError(event, CARD_FALLBACK_IMAGE)}
           className={cn(
             "h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]",
             closed && "saturate-[0.68]",

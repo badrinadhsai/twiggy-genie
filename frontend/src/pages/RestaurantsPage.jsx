@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { api } from "../services/api";
 import { useCatalog } from "../context/CatalogContext";
+import { normalizeRestaurant } from "../utils/catalogNormalize";
 import {
   PRICE_FILTER_OPTIONS,
   RATING_FILTER_OPTIONS,
@@ -148,7 +149,7 @@ export default function RestaurantsPage() {
       .then((payload) => {
         setResult({
           status: "ready",
-          data: payload.data ?? [],
+          data: (payload.data ?? []).map(normalizeRestaurant).filter(Boolean),
           pagination: payload.pagination ?? { page, limit: PAGE_SIZE, total: 0, totalPages: 1 },
           facets: payload.facets ?? { cities: [], cuisines: [] },
           error: null,
