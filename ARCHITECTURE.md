@@ -20,27 +20,18 @@ The system consists of five primary components:
 4. Remote MCP server.
 5. PostgreSQL database.
 
-### High-Level Architecture
-
-```mermaid
 flowchart TD
-    USER[Customer]
-    FRONTEND[React Frontend]
-    API[Express Backend API]
-    AGENT[AI Agent Runtime]
-    GEMINI[Google Gemini]
-    MCP[Remote MCP Server]
-    DB[(PostgreSQL Database)]
+    A([Customer]) --> B[React Frontend]
+    B --> C[Express Backend API]
+    C --> D[AI Agent Runtime]
 
-    USER --> FRONTEND
-    FRONTEND --> API
-    FRONTEND --> AGENT
-    AGENT --> GEMINI
-    AGENT --> MCP
-    MCP --> API
-    API --> DB
-```
+    D <--> E[Google Gemini]
+    D <--> F[Remote MCP Server]
 
+    F <--> G[(PostgreSQL Database)]
+    C <--> G
+
+    G --> H[Restaurant Menu and Order Data]
 The frontend communicates with the backend for application operations and with the AI agent endpoint for conversational interactions.
 
 The AI agent uses the configured language model to interpret requests and interact with commerce functionality through MCP tools.
