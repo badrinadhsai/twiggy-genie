@@ -131,7 +131,7 @@ export default function RestaurantMenuPage() {
     return (
       <section className="container-editorial flex min-h-[55vh] flex-col items-center justify-center gap-3 py-20 text-center" role="status">
         <Loader2 size={28} className="animate-spin text-coral" aria-hidden="true" />
-        <p className="text-sm font-semibold text-ink-soft">Loading the menu from the API…</p>
+        <p className="text-sm font-semibold text-ink-soft">Loading menu…</p>
       </section>
     );
   }
@@ -143,7 +143,7 @@ export default function RestaurantMenuPage() {
           <AlertTriangle size={27} className="text-coral" aria-hidden="true" />
           <p className="font-display text-2xl font-medium text-ink">We couldn&apos;t load this menu</p>
           <p className="max-w-lg text-sm text-ink-soft">
-            {menuState.error?.message ?? "The API did not respond."}
+            {menuState.error?.message ?? "Please try again in a moment."}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="ink" onClick={() => setReloadKey((value) => value + 1)}>
@@ -165,7 +165,7 @@ export default function RestaurantMenuPage() {
         <EmptyState
           icon={UtensilsCrossed}
           title="We couldn't find that kitchen"
-          description="That restaurant isn't in the catalogue. Browse the restaurants served by the API and pick another table."
+          description="That restaurant isn't available right now. Browse all kitchens and pick another table."
           className="mx-auto max-w-2xl"
           action={
             <Button to="/restaurants" variant="ink">

@@ -46,11 +46,11 @@ describe("order tracking page (simulated lifecycle via API)", () => {
     renderApp("/track");
     expect(await screen.findByText("No orders yet")).toBeInTheDocument();
     expect(
-      screen.getByText(/Place a simulated order from checkout and it will appear here/),
+      screen.getByText(/Place an order from checkout or Genie and it will appear here/),
     ).toBeInTheDocument();
   });
 
-  it("renders the placed order with backend totals, address, timeline and simulation labels", async () => {
+  it("renders the placed order with backend totals, address, timeline and status labels", async () => {
     const session = seedSession({ name: "Test User", address: "Flat 402, Lotus Residency, Bengaluru" });
     const order = await placeOrderViaApi(session.token, "D1471", 2);
     expect(order.id).toMatch(/^TG-TEST-/);
@@ -59,15 +59,15 @@ describe("order tracking page (simulated lifecycle via API)", () => {
     renderApp(`/track?order=${order.id}`);
     expect(await screen.findByRole("heading", { level: 2, name: "Order placed." })).toBeInTheDocument();
     expect(screen.getByText(`Order ${order.id}`)).toBeInTheDocument();
-    expect(screen.getByText("Simulated ordering & tracking")).toBeInTheDocument();
+    expect(screen.getByText("Order updates")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1, name: "From kitchen to doorstep, step by step." }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Veg Hakka Noodles \(Special\)/)).toBeInTheDocument();
     expect(screen.getAllByText("₹425").length).toBeGreaterThan(0);
     expect(screen.getByText(/Flat 402, Lotus Residency/)).toBeInTheDocument();
-    expect(screen.getByText("Not assigned (simulated order)")).toBeInTheDocument();
-    expect(screen.getByText("Not taken — simulated order")).toBeInTheDocument();
+    expect(screen.getByText("Pending assignment")).toBeInTheDocument();
+    expect(screen.getByText("No payment charged")).toBeInTheDocument();
     const timeline = screen.getByRole("list", { name: "Order status timeline" });
     expect(within(timeline).getByText("Placed")).toBeInTheDocument();
 
@@ -75,14 +75,14 @@ describe("order tracking page (simulated lifecycle via API)", () => {
     expect(within(picker).getByRole("button", { pressed: true })).toHaveTextContent(order.id);
   });
 
-  it("advances the simulated lifecycle one valid state at a time until Delivered", async () => {
+  it("advances the order lifecycle one valid state at a time until Delivered", async () => {
     const user = userEvent.setup();
     const session = seedSession({ name: "Test User" });
     const order = await placeOrderViaApi(session.token);
     renderApp(`/track?order=${order.id}`);
     await screen.findByRole("heading", { level: 2, name: "Order placed." });
 
-    const advance = screen.getByRole("button", { name: "Advance simulation" });
+    const advance = screen.getByRole("button", { name: "Advance order status" });
     const expected = [
       "The kitchen accepted.",
       "Cooking is underway.",
@@ -96,7 +96,8 @@ describe("order tracking page (simulated lifecycle via API)", () => {
 
     await waitFor(() => expect(advance).toBeDisabled());
     expect(screen.getByRole("button", { name: "Cancel order" })).toBeDisabled();
-    expect(screen.getByText("Delivered is the final stage for this simulated order.")).toBeInTheDocument();
+    expect(screen.getByText("Delivered is the final stage for this order.")).toBeInTheDocument();
+    expect(screen.getByText("Assigned")).toBeInTheDocument();
     const timeline = screen.getByRole("list", { name: "Order status timeline" });
     for (const label of ["Placed", "Accepted", "Preparing", "Out for delivery", "Delivered"]) {
       expect(within(timeline).getByText(label)).toBeInTheDocument();
@@ -128,7 +129,7 @@ describe("order tracking page (simulated lifecycle via API)", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Order cancelled." })).toBeInTheDocument();
     expect(await screen.findAllByText("Order cancelled")).not.toHaveLength(0);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Advance simulation" })).toBeDisabled(),
+      expect(screen.getByRole("button", { name: "Advance order status" })).toBeDisabled(),
     );
     expect(screen.getByRole("button", { name: "Cancel order" })).toBeDisabled();
     expect(
@@ -147,14 +148,14 @@ describe("order tracking page (simulated lifecycle via API)", () => {
     renderApp(`/track?order=${order.id}`);
     await screen.findByRole("heading", { level: 2, name: "Order placed." });
 
-    await user.click(screen.getByRole("button", { name: "Advance simulation" }));
+    await user.click(screen.getByRole("button", { name: "Advance order status" }));
     await screen.findByRole("heading", { level: 2, name: "The kitchen accepted." });
-    await user.click(screen.getByRole("button", { name: "Advance simulation" }));
+    await user.click(screen.getByRole("button", { name: "Advance order status" }));
     await screen.findByRole("heading", { level: 2, name: "Cooking is underway." });
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Cancel order" })).toBeDisabled());
     expect(
-      screen.getByText("Cancellation is closed from Preparing onwards — the kitchen is already cooking or the simulated rider is on the way."),
+      screen.getByText("Cancellation is closed from Preparing onwards — the kitchen is already preparing your food."),
     ).toBeInTheDocument();
   });
 

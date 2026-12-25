@@ -7,8 +7,9 @@
  * by tests are ordinary signup/cart/order rows produced through the public
  * API, with unique test email addresses.
  */
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { execFile, spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { promisify } from "node:util";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -185,6 +186,46 @@ export async function signup(backendUrl: string, options: SignupOptions = {}): P
     throw new Error(`Signup failed (${response.status}): ${text}`);
   }
   return JSON.parse(text) as SignedUpUser;
+}
+
+/**
+ * Test-only helper: runs one parameterised SQL statement through the backend's
+ * own database adapter. Used to expire rows created by a test with the
+ * database clock, so expiry checks stay deterministic even when the local
+ * machine clock differs from the database server clock.
+ */
+async function runBackendSql(sql: string, params: unknown[]): Promise<void> {
+  const script = `
+    import { loadConfig } from "./src/config/env.js";
+    import { createPgDatabase } from "./src/database/pgDatabase.js";
+    const db = createPgDatabase(loadConfig().databaseUrl, { max: 1 });
+    try {
+      await db.query(process.env.TEST_SQL, JSON.parse(process.env.TEST_SQL_PARAMS));
+    } finally {
+      await db.close();
+    }
+  `;
+  await promisify(execFile)(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: BACKEND_DIR,
+    env: { ...process.env, TEST_SQL: sql, TEST_SQL_PARAMS: JSON.stringify(params) },
+  });
+}
+
+/** Marks the test user's session row as expired (database clock, test row only). */
+export async function expireSessionRow(token: string): Promise<void> {
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  await runBackendSql(
+    "UPDATE sessions SET expires_at = NOW() - INTERVAL '1 second' WHERE token_hash = $1",
+    [tokenHash],
+  );
+}
+
+/** Marks one test confirmation row as expired (database clock, test row only). */
+export async function expireConfirmationRow(confirmationId: string): Promise<void> {
+  await runBackendSql(
+    "UPDATE order_confirmations SET expires_at = NOW() - INTERVAL '1 second' WHERE confirmation_id = $1",
+    [confirmationId],
+  );
 }
 
 export async function logout(backendUrl: string, token: string): Promise<void> {

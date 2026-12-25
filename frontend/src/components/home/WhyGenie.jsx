@@ -92,8 +92,8 @@ export function WhyGenie() {
           </div>
 
           <p className="mt-5 text-[0.6875rem] leading-relaxed text-ink-mute">
-            These guardrails are enforced server-side by the Commerce API for every cart change,
-            order preview and order placement — and the Genie agent follows the same rules.
+            Your diet, allergen, and budget preferences are checked on every cart change, order
+            preview, and order placement.
           </p>
         </div>
       </div>

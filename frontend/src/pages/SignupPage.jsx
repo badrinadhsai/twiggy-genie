@@ -141,7 +141,7 @@ export default function SignupPage() {
             placeholder="At least 8 characters"
             value={form.password}
             onChange={update("password")}
-            hint="At least 8 characters. Hashed with scrypt on the server — never stored in plain text."
+            hint="At least 8 characters. Encrypted securely — never stored in plain text."
             error={errors.password}
           />
           <TextInput
@@ -160,10 +160,9 @@ export default function SignupPage() {
         <div className="flex items-start gap-2.5 rounded-2xl bg-ivory/70 px-4 py-3 text-xs leading-relaxed text-ink-soft">
           <Lock size={14} className="mt-0.5 shrink-0 text-coral" aria-hidden="true" />
           <p>
-            <span className="font-semibold text-ink">Real account, secure session.</span> Your
-            password is hashed with scrypt before it is stored, and the API returns a revocable
-            bearer token for this session. You can add your delivery address, diet, allergens and
-            budget on the next screen.
+            <span className="font-semibold text-ink">Private &amp; secure.</span> Your password is
+            encrypted safely before it is stored. You can add your delivery address, diet,
+            allergens, and budget on the next screen.
           </p>
         </div>
 

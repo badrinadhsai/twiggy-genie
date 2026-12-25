@@ -224,17 +224,16 @@ export default function RestaurantsPage() {
                 {(result.facets.cities.length || cityOptions.length - 1) || 6} cities and{" "}
                 {(result.facets.cuisines.length || cuisineOptions.length - 1) || 8} cuisines, with{" "}
                 {catalogDishes.length ? catalogDishes.length.toLocaleString("en-IN") : "thousands of"} dishes
-                served from the Twiggy Genie API. Search by kitchen, cuisine, city or dish, then filter
-                by rating, price band, veg-friendly menus or open status.
+                across our menus. Search by kitchen, cuisine, city, or dish, then filter by
+                rating, price, veg-friendly menus, or open status.
               </p>
             </div>
             <div className="lg:col-span-4">
               <div className="flex items-start gap-3 rounded-[1.5rem] border border-ink/[0.08] bg-cream/75 px-4 py-3.5 text-xs leading-relaxed text-ink-soft">
                 <Info size={15} className="mt-0.5 shrink-0 text-coral" aria-hidden="true" />
                 <span>
-                  <span className="font-semibold text-ink">Live results.</span> Search, filters,
-                  sorting and pagination run live against our restaurant catalogue. Descriptions are
-                  never searched.
+                  <span className="font-semibold text-ink">Smart search.</span> Filter by city,
+                  cuisine, rating, price, or dish name — results update as you go.
                 </span>
               </div>
             </div>
@@ -405,7 +404,7 @@ export default function RestaurantsPage() {
             <AlertTriangle size={26} className="text-coral" aria-hidden="true" />
             <p className="font-display text-2xl font-medium text-ink">We couldn&apos;t load restaurants</p>
             <p className="max-w-lg text-sm text-ink-soft">
-              {result.error?.message ?? "The API did not respond."}
+              {result.error?.message ?? "Please try again in a moment."}
             </p>
             <Button variant="ink" onClick={loadCatalog}>
               <RefreshCw size={15} aria-hidden="true" />

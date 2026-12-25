@@ -281,8 +281,7 @@ export function CartDrawer() {
                     </p>
                   )}
                   <p className="mt-2.5 text-[0.6875rem] leading-relaxed text-ink-mute">
-                    Totals are calculated by the backend from live menu prices: delivery is ₹39 (free
-                    over ₹499) plus 5% tax. No payment is taken — orders are simulated.
+                    Delivery is ₹39 (free over ₹499) plus 5% tax. No payment is charged.
                   </p>
                   <div className="mt-4 space-y-2">
                     <Button to="/checkout" onClick={closeCart} size="lg" className="w-full">

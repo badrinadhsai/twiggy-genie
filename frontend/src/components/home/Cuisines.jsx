@@ -24,7 +24,7 @@ export function Cuisines() {
             Pick a <em>mood</em>, not a menu.
           </span>
         }
-        description={`${cuisines.length || 8} cuisines from the API catalogue, cooked across ${cities.length || 6} cities. Start with a cuisine and let Genie narrow it down from there.`}
+        description={`${cuisines.length || 8} cuisines across ${cities.length || 6} cities. Start with a cuisine and let Genie narrow it down from there.`}
         action={
           <Button to="/restaurants" variant="outline">
             All restaurants

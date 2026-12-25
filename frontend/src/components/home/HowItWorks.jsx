@@ -11,7 +11,7 @@ const STEPS = [
   },
   {
     title: "Genie reads the menus",
-    body: "Searching restaurants, pulling menus and checking spice, price, diet and allergens with live tools over the full restaurant catalogue.",
+    body: "Searching restaurants, checking menus, and matching spice, price, diet, and allergens to your preferences.",
   },
   {
     title: "Shape the order together",
@@ -19,7 +19,7 @@ const STEPS = [
   },
   {
     title: "Preview, confirm, then track",
-    body: "Every order gets an itemised preview with fees, taxes and an ETA that separates prep time from travel time. Travel ETA needs your shared location; nothing moves until you confirm those exact items — orders are simulated and no payment is taken.",
+    body: "Every order gets an itemised preview with fees, taxes, and an ETA separating prep time from travel time. Nothing moves until you confirm — and no payment is charged.",
   },
 ];
 
@@ -92,7 +92,7 @@ export function HowItWorks() {
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-cream/15 px-3 py-1.5 text-[0.625rem] font-bold uppercase tracking-[0.14em] text-cream/70">
                   <span className="h-1.5 w-1.5 rounded-full bg-coral-light" aria-hidden="true" />
-                  Example · Flow
+                  Example
                 </span>
               </div>
 
@@ -126,9 +126,9 @@ export function HowItWorks() {
               <div className="mt-7 flex items-start gap-2.5 rounded-2xl border border-cream/10 bg-ink/40 px-4 py-3">
                 <Info size={15} className="mt-0.5 shrink-0 text-coral-light" aria-hidden="true" />
                 <p className="text-xs leading-relaxed text-cream/55">
-                  An illustration of the conversation flow. On the Genie page, the live AI agent
-                  answers and calls the real MCP commerce tools behind the same guardrails; nothing
-                  is ordered until you confirm the preview.
+                  An example conversation. When you chat with Genie, every dish, price, and safety
+                  check comes straight from the restaurant menu — and nothing is ordered until you
+                  confirm.
                 </p>
               </div>
 

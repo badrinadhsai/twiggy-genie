@@ -264,7 +264,7 @@ export function Navbar() {
               )}
             </div>
             <p className="mt-5 text-center text-[0.6875rem] leading-relaxed text-ink-mute">
-              Live menus, secure accounts, simulated orders and a live Genie assistant.
+              Fresh menus, dietary preferences, and Genie — all in one place.
             </p>
           </motion.div>
         )}

@@ -36,7 +36,7 @@ export default function HomePage() {
       <section className="container-editorial flex min-h-[60vh] flex-col items-center justify-center gap-4 py-24 text-center">
         <Loader2 size={28} className="animate-spin text-coral" aria-hidden="true" />
         <p className="text-sm font-semibold text-ink" role="status">
-          Loading restaurants and dishes from the Twiggy Genie API…
+          Loading restaurants and dishes…
         </p>
       </section>
     );
@@ -46,10 +46,9 @@ export default function HomePage() {
     return (
       <section className="container-editorial flex min-h-[60vh] flex-col items-center justify-center gap-4 py-24 text-center">
         <AlertTriangle size={30} className="text-coral" aria-hidden="true" />
-        <h1 className="font-display text-3xl font-medium text-ink">We couldn&apos;t load the catalogue</h1>
+        <h1 className="font-display text-3xl font-medium text-ink">We couldn&apos;t load restaurants right now</h1>
         <p className="max-w-lg text-sm leading-relaxed text-ink-soft" role="alert">
-          {error?.message ?? "The backend API did not respond."} Check that the Express backend and
-          PostgreSQL are running, then try again.
+          {error?.message ?? "Please check your connection and try again in a moment."}
         </p>
         <Button variant="ink" onClick={reload}>
           <RefreshCw size={15} aria-hidden="true" />

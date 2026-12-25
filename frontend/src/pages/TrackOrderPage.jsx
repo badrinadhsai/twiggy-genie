@@ -55,19 +55,19 @@ const STATUS_META = {
     label: "Out for delivery",
     tone: "coral",
     headline: "Out for delivery.",
-    sub: "The simulated delivery partner is on the way. Sit tight — it's almost at your door.",
+    sub: "Your order is on the way. Sit tight — it's almost at your door.",
   },
   DELIVERED: {
     label: "Delivered",
     tone: "moss",
     headline: "Delivered. Enjoy every bite.",
-    sub: "This simulated order has reached its final stage.",
+    sub: "This order has been delivered.",
   },
   CANCELLED: {
     label: "Cancelled",
     tone: "ink",
     headline: "Order cancelled.",
-    sub: "No real order, kitchen, rider or payment was involved.",
+    sub: "This order was cancelled. No payment was charged.",
   },
 };
 
@@ -112,7 +112,7 @@ export default function TrackOrderPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    document.title = "Order tracking (simulated) — Twiggy Genie";
+    document.title = "Order tracking — Twiggy Genie";
   }, []);
 
   useEffect(() => {
@@ -218,7 +218,7 @@ export default function TrackOrderPage() {
       replaceOrder(res.order);
     } catch (err) {
       push({
-        title: "Could not advance the simulation",
+        title: "Could not update order status",
         description: err?.message ?? "Please refresh and try again.",
         icon: "info",
       });
@@ -236,7 +236,7 @@ export default function TrackOrderPage() {
       setCancelOpen(false);
       push({
         title: "Order cancelled",
-        description: `${order.id} was cancelled. This is a simulated order — nothing real was affected.`,
+        description: `${order.id} was cancelled. No payment was charged.`,
         icon: "info",
       });
     } catch (err) {
@@ -266,7 +266,7 @@ export default function TrackOrderPage() {
           as="h1"
           icon={ClipboardList}
           title="Sign in to track your orders"
-          description="Orders belong to your Twiggy Genie account. Sign in to see your order history, advance the simulated kitchen or cancel while it's still early."
+          description="Orders belong to your Twiggy Genie account. Sign in to view your order history, track progress, or cancel while it's still early."
           className="mx-auto max-w-2xl"
           action={
             <div className="flex flex-col items-center gap-2.5 sm:flex-row">
@@ -300,9 +300,9 @@ export default function TrackOrderPage() {
   const timelineSub = !order
     ? ""
     : order.status === "DELIVERED"
-      ? `Delivered at ${historyByStatus.DELIVERED ?? timeLabel(order.deliveredAt)}. This simulated order has reached its final stage.`
+      ? `Delivered at ${historyByStatus.DELIVERED ?? timeLabel(order.deliveredAt)}.`
       : order.status === "CANCELLED"
-        ? `Cancelled at ${historyByStatus.CANCELLED ?? timeLabel(order.cancelledAt)}. No real order, kitchen or payment was involved.`
+        ? `Cancelled at ${historyByStatus.CANCELLED ?? timeLabel(order.cancelledAt)}. No payment was charged.`
         : (ORDER_STAGES.find((entry) => entry.key === order.status)?.blurb ?? meta.sub);
 
   const helperNote = !order
@@ -312,8 +312,8 @@ export default function TrackOrderPage() {
       : order.status === "CANCELLED"
         ? "Cancelled orders can't be advanced or cancelled again — place a new order to walk through the flow."
         : order.status === "DELIVERED"
-          ? "Delivered is the final stage for this simulated order."
-          : "Cancellation is closed from Preparing onwards — the kitchen is already cooking or the simulated rider is on the way.";
+          ? "Delivered is the final stage for this order."
+          : "Cancellation is closed from Preparing onwards — the kitchen is already preparing your food.";
 
   return (
     <>
@@ -322,7 +322,7 @@ export default function TrackOrderPage() {
         <div className="container-editorial pb-12 pt-12 lg:pb-16 lg:pt-16">
           <p className="eyebrow flex items-center gap-2.5 text-coral">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-            Order tracking · simulated
+            Order tracking
           </p>
           <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
@@ -330,24 +330,20 @@ export default function TrackOrderPage() {
                 From kitchen to doorstep, <em className="text-coral">step by step.</em>
               </h1>
               <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-ink-soft">
-                Your placed orders live here. Advance one through the simulated kitchen or cancel it
-                while it&apos;s still Placed or Accepted — status changes are saved by the backend,
-                and nothing touches a real kitchen, rider or payment.
+                Follow your placed orders from confirmation to doorstep, or cancel while an order
+                is still Placed or Accepted.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Badge tone="ink" size="md" dot>
-                Simulated ordering &amp; tracking
-              </Badge>
-              <Badge tone="coral-outline" size="md">
-                No real delivery partner
+                Order updates
               </Badge>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="container-editorial pb-24 pt-8 lg:pb-28" aria-label="Simulated order tracking">
+      <section className="container-editorial pb-24 pt-8 lg:pb-28" aria-label="Order tracking">
         {status === "loading" && orders.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center" role="status">
             <Loader2 size={26} className="animate-spin text-coral" aria-hidden="true" />
@@ -360,7 +356,7 @@ export default function TrackOrderPage() {
           >
             <AlertTriangle size={26} className="text-coral" aria-hidden="true" />
             <p className="font-display text-2xl font-medium text-ink">We couldn&apos;t load your orders</p>
-            <p className="text-sm text-ink-soft">{error?.message ?? "The API did not respond."}</p>
+            <p className="text-sm text-ink-soft">{error?.message ?? "We couldn't load your orders right now."}</p>
             <Button variant="ink" onClick={() => setReloadKey((value) => value + 1)}>
               <RefreshCw size={15} aria-hidden="true" />
               Try again
@@ -370,7 +366,7 @@ export default function TrackOrderPage() {
           <EmptyState
             icon={ClipboardList}
             title="No orders yet"
-            description="Place a simulated order from checkout and it will appear here with its full status history."
+            description="Place an order from checkout or Genie and it will appear here with its full status history."
             className="mx-auto max-w-2xl"
             action={
               <div className="flex flex-col items-center gap-2.5 sm:flex-row">
@@ -564,7 +560,7 @@ export default function TrackOrderPage() {
                             </p>
                           </div>
                           <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-soft">
-                            This simulated order was cancelled. No real order, kitchen or payment was involved.
+                            This order was cancelled. No payment was charged.
                           </p>
                         </div>
                       </li>
@@ -580,7 +576,7 @@ export default function TrackOrderPage() {
                         ) : (
                           <SkipForward size={15} aria-hidden="true" />
                         )}
-                        Advance simulation
+                        Advance order status
                       </Button>
                       <Button
                         variant="outline"
@@ -588,7 +584,7 @@ export default function TrackOrderPage() {
                         disabled={!canCancel || busy}
                         title={
                           canCancel
-                            ? "Cancel this simulated order"
+                            ? "Cancel this order"
                             : "Only orders that are Placed or Accepted can be cancelled"
                         }
                       >
@@ -605,11 +601,9 @@ export default function TrackOrderPage() {
                   <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-200/70 bg-[#f6e7c8]/70 px-4 py-3.5 text-xs leading-relaxed text-[#7a5416]">
                     <Info size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
                     <p>
-                      <span className="font-semibold">Simulated ordering and tracking.</span>{" "}
-                      Advancing or cancelling calls the backend simulator and saves the new status
-                      with timestamps. No real kitchen, delivery partner or payment is connected;
-                      ETA values use preparation time plus a distance-based travel estimate, not live
-                      traffic.
+                      <span className="font-semibold">Next step.</span>{" "}
+                      Use &ldquo;Advance order status&rdquo; to move this order to its next stage.
+                      No payment is charged.
                     </p>
                   </div>
                 </article>
@@ -627,7 +621,6 @@ export default function TrackOrderPage() {
                           {restaurant?.city ?? ""} {restaurant?.cuisine ? `· ${restaurant.cuisine}` : ""}
                         </p>
                       </div>
-                      <Badge tone="cream">Simulated</Badge>
                     </div>
 
                     <ul className="mt-4 space-y-2.5 border-t border-ink/[0.07] pt-4">
@@ -692,8 +685,8 @@ export default function TrackOrderPage() {
                           </dt>
                           <dd className="mt-1 font-semibold text-ink">
                             {order.status === "OUT_FOR_DELIVERY" || order.status === "DELIVERED"
-                              ? "Simulated delivery partner"
-                              : "Not assigned (simulated order)"}
+                              ? "Assigned"
+                              : "Pending assignment"}
                           </dd>
                         </div>
                       </div>
@@ -703,7 +696,7 @@ export default function TrackOrderPage() {
                           <dt className="text-[0.625rem] font-bold uppercase tracking-[0.13em] text-ink-mute">
                             Payment
                           </dt>
-                          <dd className="mt-1 font-semibold text-ink">Not taken — simulated order</dd>
+                          <dd className="mt-1 font-semibold text-ink">No payment charged</dd>
                         </div>
                       </div>
                       <div className="flex items-start gap-3">
@@ -744,8 +737,7 @@ export default function TrackOrderPage() {
                       </div>
                     )}
                     <p className="mt-3 text-[0.625rem] leading-relaxed text-ink-mute">
-                      Status history, totals and ETA were persisted by the backend. No rider is
-                      assigned and no payment exists.
+                      No payment was charged. Order history is saved to your account.
                     </p>
                   </section>
                 </aside>
@@ -759,7 +751,7 @@ export default function TrackOrderPage() {
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}
         title="Cancel this order?"
-        description={`Order ${order?.id} will be marked as cancelled by the backend. This is a simulated order — no kitchen, rider or payment is involved.`}
+        description={`Order ${order?.id} will be cancelled. No payment was charged.`}
         size="sm"
         footer={
           <>

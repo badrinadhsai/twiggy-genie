@@ -24,7 +24,7 @@ export function FeaturedRestaurants() {
               Tables worth <em>talking</em> about.
             </span>
           }
-          description="Three high-rated kitchens open right now, served live from the Twiggy Genie API — real menus, honest five-flame spice levels, allergens and rupee prices."
+          description="Three high-rated kitchens open right now — full menus, spice levels, allergens, and clear rupee prices."
           action={
             <Button to="/restaurants" variant="outline">
               See all {restaurants.length} kitchens

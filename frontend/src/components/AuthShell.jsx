@@ -39,9 +39,9 @@ export function AuthShell({
               <div className="mt-6 flex items-start gap-3 rounded-2xl border border-coral/20 bg-coral-soft/55 px-4 py-3.5 text-xs leading-relaxed text-coral-deep">
                 <ShieldCheck size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <p>
-                  <span className="font-bold">Secure authentication.</span> Passwords are hashed
-                  with scrypt on the server and never stored in plain text. Sessions use revocable
-                  bearer tokens.
+                  <span className="font-bold">Secure authentication.</span> Your password is
+                  protected before it is stored and never saved in plain text. You stay signed in on
+                  this device until you sign out.
                 </p>
               </div>
 

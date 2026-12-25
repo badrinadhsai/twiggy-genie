@@ -42,8 +42,7 @@ export function FinalCta() {
 
         <p className="mx-auto mt-6 flex max-w-lg items-start justify-center gap-2 text-xs leading-relaxed text-cream/50">
           <Info size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Genie uses a live AI model over our restaurant catalogue. Orders are simulated and no real
-          payments are taken.
+          No real payments are charged. Nothing is ordered until you confirm your preview.
         </p>
       </div>
     </section>

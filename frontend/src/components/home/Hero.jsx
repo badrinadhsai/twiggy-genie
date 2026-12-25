@@ -27,10 +27,10 @@ export function Hero() {
     },
     {
       value: dishes.length.toLocaleString("en-IN"),
-      label: "dishes to explore across live menus",
+      label: "dishes to explore across menus",
     },
     { value: "08", label: "cuisines to wander through" },
-    { value: "00", label: "payments charged — simulated orders" },
+    { value: "00", label: "payments charged on any order" },
   ];
 
   // Real API dish used as the illustrative assistant preview.
@@ -146,8 +146,7 @@ export function Hero() {
               </ul>
               <p className="mt-3.5 flex items-center gap-1.5 text-[0.6875rem] leading-relaxed text-ink-mute">
                 <Info size={12} className="shrink-0" aria-hidden="true" />
-                Prompt chips open Genie with a live AI model over real menus and accounts. Orders
-                are simulated and no payment is taken.
+                Pick a craving to start chatting with Genie. No payment is charged.
               </p>
             </div>
           </motion.div>
@@ -171,9 +170,6 @@ export function Hero() {
                   aria-hidden="true"
                   className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-ink/5"
                 />
-                <p className="absolute bottom-6 right-6 hidden rounded-full bg-ink/45 px-3.5 py-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-cream backdrop-blur-md sm:block">
-                  Illustrative spread · decorative image
-                </p>
               </div>
 
               {/* Coral seal */}
@@ -198,12 +194,12 @@ export function Hero() {
                           Genie
                         </p>
                         <p className="mt-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-ink-mute">
-                          Assistant preview
+                          Your food assistant
                         </p>
                       </div>
                     </div>
                     <span className="rounded-full bg-coral-soft px-2.5 py-1 text-[0.5625rem] font-bold uppercase tracking-[0.12em] text-coral-deep">
-                      Try it live
+                      Popular
                     </span>
                   </div>
 

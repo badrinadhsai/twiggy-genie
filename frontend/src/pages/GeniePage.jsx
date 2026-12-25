@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
-  Info,
   Loader2,
   Lock,
   RefreshCw,
@@ -17,6 +16,7 @@ import { formatMessageTime } from "../utils/format";
 import { cn } from "../utils/cn";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
+import { OrderSuccessModal } from "../components/OrderSuccessModal";
 import { ToolActivity } from "../components/genie/ToolActivity";
 import { LiveCartSummary, ProfileSnapshot } from "../components/genie/LiveCartPanel";
 import { NoticeCard, PlacedCard, PreviewCard } from "../components/genie/ChatCards";
@@ -92,17 +92,31 @@ function AssistantBubble({ message }) {
           </div>
         )}
         <p className="mt-1.5 pl-1 text-[0.5625rem] font-bold uppercase tracking-[0.14em] text-ink-mute">
-          Genie · {message.at ? formatMessageTime(message.at) : "AI agent"}
+          Genie{message.at ? ` · ${formatMessageTime(message.at)}` : ""}
         </p>
       </div>
     </div>
   );
 }
 
+const STEP_PROGRESS_LABELS = {
+  search_restaurants: "Finding restaurants…",
+  get_menu: "Checking the menu…",
+  add_to_cart: "Updating your cart…",
+  view_cart: "Reviewing your cart…",
+  preview_order: "Preparing your order preview…",
+  track_order: "Checking your order…",
+  cancel_order: "Updating your order…",
+};
+
 function ThinkingBubble({ toolParts }) {
   const running = toolParts.filter(
     (part) => part.state === "input-streaming" || part.state === "input-available",
   );
+  const progressText =
+    running.length > 0
+      ? (STEP_PROGRESS_LABELS[running[running.length - 1].toolName] ?? "Checking details…")
+      : "Genie is thinking…";
   return (
     <div className="flex items-start gap-2.5 sm:gap-3" data-testid="genie-typing">
       <span className="mt-1 hidden sm:inline-flex">
@@ -121,9 +135,7 @@ function ThinkingBubble({ toolParts }) {
               ))}
             </span>
             <span className="text-xs font-medium text-ink-mute" aria-hidden="true">
-              {running.length > 0
-                ? `Running MCP tools (${running.map((part) => part.toolName).join(", ")})…`
-                : "Genie is thinking…"}
+              {progressText}
             </span>
             <span className="sr-only">Genie is replying</span>
           </div>
@@ -133,7 +145,7 @@ function ThinkingBubble({ toolParts }) {
   );
 }
 
-function SetupBanner() {
+function UnavailableBanner() {
   return (
     <div
       role="status"
@@ -141,14 +153,10 @@ function SetupBanner() {
     >
       <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
       <div>
-        <p className="font-bold">Genie is not connected to an AI provider yet.</p>
+        <p className="font-bold">Genie is temporarily unavailable.</p>
         <p className="mt-0.5">
-          Set a provider API key in <code className="font-mono">backend/.env</code> —{" "}
-          <code className="font-mono">AI_PROVIDER_API_KEY</code> (Google AI Studio / Gemini or
-          Groq), optionally <code className="font-mono">AI_PROVIDER</code> and{" "}
-          <code className="font-mono">AI_MODEL_ID</code> — then restart the backend. The MCP server
-          must also be running at <code className="font-mono">MCP_URL</code>. Chat stays off until
-          a provider is configured.
+          You can still browse restaurants, build your cart, and place orders normally. Please try
+          chatting again in a few minutes.
         </p>
       </div>
     </div>
@@ -156,6 +164,7 @@ function SetupBanner() {
 }
 
 function GenieChat() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     messages,
@@ -163,6 +172,8 @@ function GenieChat() {
     toolParts,
     preview,
     placement,
+    successOrder,
+    dismissSuccess,
     confirming,
     confirmError,
     streamError,
@@ -236,9 +247,9 @@ function GenieChat() {
 
   const statusLabel = statusReady
     ? agentStatus.configured
-      ? `AI agent · ${agentStatus.provider ?? "provider"} ${agentStatus.model ?? ""}`.trim()
-      : "AI provider not configured"
-    : "Checking AI provider…";
+      ? "Online · Ready to help"
+      : "Temporarily unavailable"
+    : "Connecting…";
 
   return (
     <div className="paper-warm min-h-[calc(100dvh-4.5rem)]">
@@ -292,8 +303,8 @@ function GenieChat() {
               </button>
             </div>
 
-            {/* Honest status banner */}
-            {statusReady && !aiConfigured && <SetupBanner />}
+            {/* Availability banner */}
+            {statusReady && !aiConfigured && <UnavailableBanner />}
             {agentStatus.status === "error" && (
               <div
                 role="alert"
@@ -301,19 +312,8 @@ function GenieChat() {
               >
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <p>
-                  Cannot read Genie status from the backend. Check that the backend is running, then
-                  reload this page.
-                </p>
-              </div>
-            )}
-            {aiConfigured && (
-              <div className="flex items-start gap-2 border-b border-moss/15 bg-sage/35 px-4 py-2.5 text-[0.75rem] leading-relaxed text-moss-deep sm:px-6">
-                <Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <p>
-                  <span className="font-bold">Live agent:</span> Genie plans with the live AI model
-                  and acts through real, authenticated MCP tools. Restaurants, prices, carts
-                  and orders come from the API; commerce is simulated and no payment is charged.
-                  Genie can never place an order by itself — you confirm the preview.
+                  Genie is having trouble connecting right now. Please refresh the page or try
+                  again shortly.
                 </p>
               </div>
             )}
@@ -403,9 +403,9 @@ function GenieChat() {
                     disabled={chatDisabled}
                     placeholder={
                       chatDisabled
-                        ? aiConfigured
-                          ? "Checking Genie status…"
-                          : "Connect an AI provider to chat with Genie"
+                        ? agentStatus.status === "loading"
+                          ? "Connecting to Genie…"
+                          : "Genie is temporarily unavailable"
                         : "Tell Genie what you're craving…"
                     }
                     autoComplete="off"
@@ -422,15 +422,15 @@ function GenieChat() {
                 </div>
               </form>
               <p className="mt-2 px-1 text-[0.625rem] leading-relaxed text-ink-mute">
-                Enter to send · Shift + Enter for a new line · Replies are generated by AI and
-                commerce is simulated; nothing is charged.
+                Enter to send · Shift + Enter for a new line · You&apos;ll always review your order
+                before anything is placed.
               </p>
             </div>
           </section>
 
           {/* Right rail */}
           <aside
-            aria-label="Tool activity and live cart"
+            aria-label="Order activity and cart"
             className="no-scrollbar flex flex-col gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:self-start lg:overflow-y-auto lg:pr-0.5"
           >
             <ToolActivity toolParts={toolParts} />
@@ -453,18 +453,29 @@ function GenieChat() {
 
         <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-[1.75rem] border border-ink/[0.07] bg-cream/70 px-5 py-4 sm:flex-row sm:items-center">
           <p className="max-w-3xl text-xs leading-relaxed text-ink-soft">
-            <span className="font-semibold text-ink">What&apos;s real here?</span> The live AI
-            model chooses when to call the MCP tools search_restaurants, get_menu, add_to_cart,
-            view_cart, preview_order, track_order and cancel_order. Each tool runs on the
-            authenticated MCP server against your account, so diet, allergen, closed-kitchen,
-            pricing and per-user rules are enforced server-side. place_order is held back from the
-            model and only runs when you confirm the preview here. No payment is taken.
+            Your diet, allergen, and budget preferences are checked on every suggestion and order.
+            Nothing is placed until you confirm the preview, and no real payment is charged.
           </p>
           <Button to="/track" variant="outline" size="sm" className="shrink-0">
             Track your orders
           </Button>
         </div>
       </div>
+
+      <OrderSuccessModal
+        open={Boolean(successOrder?.id)}
+        order={successOrder}
+        onClose={dismissSuccess}
+        onTrackOrder={() => {
+          const id = successOrder?.id ?? "";
+          dismissSuccess();
+          navigate(`/track?order=${encodeURIComponent(id)}`);
+        }}
+        onContinueBrowsing={() => {
+          dismissSuccess();
+          navigate("/restaurants");
+        }}
+      />
     </div>
   );
 }

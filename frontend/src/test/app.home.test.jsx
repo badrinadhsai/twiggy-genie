@@ -26,9 +26,9 @@ describe("home page (API-backed catalogue)", () => {
 
     const stats = [
       ["restaurants across 6 cities", "120"],
-      ["dishes to explore across live menus", "3,000"],
+      ["dishes to explore across menus", "3,000"],
       ["cuisines to wander through", "08"],
-      ["payments charged — simulated orders", "00"],
+      ["payments charged on any order", "00"],
     ];
     for (const [label, value] of stats) {
       expect(within(main).getByText(label).parentElement).toHaveTextContent(`${value}${label}`);
@@ -38,7 +38,7 @@ describe("home page (API-backed catalogue)", () => {
     expect(within(main).getByText("Something spicy, vegetarian, under ₹300.")).toBeInTheDocument();
     expect(within(main).getAllByText("Schezwan Fried Rice (Combo)").length).toBeGreaterThan(0);
     expect(within(main).getByText("Grill Cafe 59 · fiery")).toBeInTheDocument();
-    expect(within(main).getByText("Try it live")).toBeInTheDocument();
+    expect(within(main).getByText("Continue in Genie")).toBeInTheDocument();
     expect(within(main).getByRole("link", { name: "Continue in Genie" })).toHaveAttribute(
       "href",
       `/genie?q=${encodeURIComponent("I want spicy vegetarian food under ₹300.")}`,
@@ -60,16 +60,12 @@ describe("home page (API-backed catalogue)", () => {
       expect(link).toHaveTextContent(chip.label);
       expect(link).toHaveAttribute("href", `/genie?q=${encodeURIComponent(chip.prompt)}`);
     }
-    expect(
-      within(main).getByText(
-        /open Genie with a live AI model over real menus and accounts/i,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Orders & account")).toBeInTheDocument();
+    expect(within(main).getByText("Why Genie")).toBeInTheDocument();
+    expect(within(main).queryByText(/live AI model|MCP|Gemini/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/scripted Genie|Sign in \(demo\)|Preview & demo/i)).not.toBeInTheDocument();
   });
 
-  it("labels the home-page conversation flow as an example and points to the live agent", async () => {
+  it("labels the home-page conversation flow as an example and explains where answers come from", async () => {
     renderApp("/");
     await waitForHome();
     const how = document.getElementById("how-it-works");
@@ -77,7 +73,7 @@ describe("home page (API-backed catalogue)", () => {
     expect(within(how).getByText("Example conversation")).toBeInTheDocument();
     expect(
       within(how).getByText(
-        /On the Genie page, the live AI agent answers and calls the real MCP commerce tools/,
+        /An example conversation\. When you chat with Genie, every dish, price, and safety check comes straight from the restaurant menu/, 
       ),
     ).toBeInTheDocument();
     expect(

@@ -123,7 +123,7 @@ export default function ProfilePage() {
       push({
         title: "Profile saved",
         description:
-          "Your preferences are saved to your account — the backend enforces them on every cart, preview and order.",
+          "Your preferences are saved and applied automatically to every cart update and order.",
         icon: "user",
       });
     } catch (error) {
@@ -145,7 +145,7 @@ export default function ProfilePage() {
     await signOut();
     push({
       title: "Signed out",
-      description: "Your session token was revoked on the server.",
+      description: "You've been signed out of this device.",
       icon: "info",
     });
     navigate("/");
@@ -168,8 +168,8 @@ export default function ProfilePage() {
             Make Genie <em className="text-coral">yours.</em>
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-            Sign in or create an account to save your delivery address, diet, allergens and budget.
-            Your profile is stored by the Twiggy Genie API and only you can read or change it.
+            Sign in or create an account to save your delivery address, diet, allergens, and budget.
+            Only you can view or update your profile.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
             <Button to="/login" variant="ink">
@@ -199,9 +199,8 @@ export default function ProfilePage() {
                 Make Genie <em className="text-coral">yours.</em>
               </h1>
               <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-ink-soft">
-                Diet, allergens, budget and delivery address live here. They are saved to your
-                account through the API, and the backend enforces them on every cart change, order
-                preview and order placement.
+                Diet, allergens, budget, and delivery address live here. Your preferences are saved
+                to your account and applied automatically on every cart update, preview, and order.
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-3 rounded-full border border-ink/[0.08] bg-cream/80 py-2 pl-2 pr-5 shadow-[0_14px_30px_-24px_rgba(28,26,23,0.5)]">
@@ -344,8 +343,8 @@ export default function ProfilePage() {
                 Preferences &amp; guardrails
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
-                These fields are enforced by the backend on every cart add, update, order preview
-                and order placement — not just by the Genie chat.
+                These preferences are enforced on every cart update, order preview, and order —
+                not just in Genie chat.
               </p>
 
               {/* Diet */}
@@ -428,9 +427,8 @@ export default function ProfilePage() {
                 </div>
                 <p className="mt-3 flex items-start gap-2 rounded-2xl bg-ivory/70 px-3.5 py-2.5 text-[0.6875rem] leading-relaxed text-ink-mute">
                   <ShieldCheck size={13} className="mt-0.5 shrink-0 text-moss" aria-hidden="true" />
-                  Server-enforced guardrail: dishes containing any selected allergen are rejected
-                  when adding to cart and again before order placement. All seven allergen options
-                  are checked on every menu item.
+                  Dishes containing any selected allergen are blocked when adding to cart and again
+                  before order placement.
                 </p>
               </div>
             </fieldset>
@@ -497,8 +495,8 @@ export default function ProfilePage() {
                 })}
               </ul>
               <p className="mt-4 border-t border-ink/[0.07] pt-3.5 text-[0.6875rem] leading-relaxed text-ink-mute">
-                These guardrails are enforced server-side by the Commerce API for every cart change,
-                order preview and order placement. The Genie agent follows the same rules.
+                Your diet, allergen, and budget checks run automatically on every cart change,
+                order preview, and order placement.
               </p>
             </section>
 
@@ -510,8 +508,7 @@ export default function ProfilePage() {
                 </Badge>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                You&apos;re signed in with a revocable bearer session token. Signing out revokes this
-                token on the server and clears it from this browser.
+                You&apos;re signed in on this device. Signing out ends this session safely.
               </p>
               <div className="mt-4 flex flex-wrap gap-2.5">
                 <Button type="button" variant="outline" size="sm" onClick={handleSignOut}>
@@ -520,8 +517,7 @@ export default function ProfilePage() {
                 </Button>
               </div>
               <p className="mt-3 text-[0.625rem] leading-relaxed text-ink-mute">
-                Passwords are stored only as scrypt hashes on the server. Profile changes are sent to
-                the API and are never kept in local storage.
+                Your password is encrypted securely and never stored in plain text.
               </p>
             </section>
 

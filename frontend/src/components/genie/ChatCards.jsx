@@ -150,7 +150,7 @@ export function PreviewCard({ preview, onConfirm, confirming = false, error = nu
             <div>
               <p>
                 <span className="font-bold">Above {formatINR(threshold)}.</span> This order needs
-                your explicit approval before the backend will place it.
+                your explicit approval before it can be placed.
               </p>
               <label className="mt-2.5 flex cursor-pointer items-start gap-2 font-semibold text-[#5d3f10]">
                 <input
@@ -170,9 +170,7 @@ export function PreviewCard({ preview, onConfirm, confirming = false, error = nu
           <Info size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>
             Preview only — nothing is placed yet. <span className="font-semibold text-ink">Confirm &amp; place order</span>{" "}
-            sends your explicit confirmation to the backend, which re-checks the cart and places the
-            order through the MCP <span className="font-mono">place_order</span> tool. Commerce is
-            simulated; no payment is taken.
+            re-checks your cart and places the order. No payment is charged.
             {remaining && <> This preview expires in about {remaining}.</>}
           </p>
         </div>
@@ -231,7 +229,7 @@ export function PlacedCard({ placement }) {
             <CheckCircle2 size={19} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="eyebrow text-moss-deep">Order placed · simulated commerce</p>
+            <p className="eyebrow text-moss-deep">Order placed</p>
             <p className="mt-1 font-display text-[1.3rem] font-medium leading-tight tracking-[-0.02em] text-ink">
               {order.id ?? "Order"}
             </p>
@@ -241,7 +239,7 @@ export function PlacedCard({ placement }) {
               {Number.isFinite(Number(order.total)) ? ` · ${formatINR(order.total)}` : ""}
             </p>
             <p className="mt-1 text-xs text-ink-soft">
-              {placement?.notice ?? "Order placed in simulated commerce mode. No payment was taken."}
+              {placement?.notice ?? "Your order is confirmed. No payment was charged."}
             </p>
           </div>
         </div>
@@ -252,7 +250,7 @@ export function PlacedCard({ placement }) {
           className="shrink-0"
         >
           <PackageCheck size={14} aria-hidden="true" />
-          Track this order
+          Track Order
           <ArrowRight size={14} aria-hidden="true" />
         </Button>
       </div>

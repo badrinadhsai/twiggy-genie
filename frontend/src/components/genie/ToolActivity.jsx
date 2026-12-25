@@ -1,7 +1,7 @@
 import { Ban, CheckCircle2, CircleDashed, LoaderCircle, Radio } from "lucide-react";
 import { cn } from "../../utils/cn";
 import { Badge } from "../ui/Badge";
-import { summarizeToolInput, summarizeToolOutput, toolLabel } from "../../services/genieStream";
+import { summarizeToolOutput, toolLabel } from "../../services/genieStream";
 
 const STATUS_META = {
   "input-streaming": { label: "Running", icon: LoaderCircle, iconClass: "animate-spin text-coral" },
@@ -14,11 +14,9 @@ const STATUS_META = {
 function StepRow({ part, index }) {
   const meta = STATUS_META[part.state] ?? STATUS_META.pending;
   const Icon = meta.icon;
-  const inputSummary = summarizeToolInput(part.input);
   const outputSummary =
     part.state === "output-available" ? summarizeToolOutput(part.toolName, part.output) : "";
-  const detail =
-    part.state === "output-error" ? part.errorText : outputSummary || inputSummary || "";
+  const detail = part.state === "output-error" ? part.errorText : outputSummary || "";
 
   return (
     <li
@@ -45,14 +43,6 @@ function StepRow({ part, index }) {
             {meta.label}
           </span>
         </div>
-        <p className="mt-1 break-words font-mono text-[0.625rem] leading-relaxed text-coral-deep/90">
-          {part.toolName}
-        </p>
-        {inputSummary && (
-          <p className="mt-1 break-words font-mono text-[0.625rem] leading-relaxed text-ink-mute">
-            {inputSummary}
-          </p>
-        )}
         {detail && (
           <p
             className={cn(
@@ -69,9 +59,8 @@ function StepRow({ part, index }) {
 }
 
 /**
- * Right-rail panel showing the real MCP tool calls made by the latest Genie
- * turn. Every row comes from a tool event streamed by the backend — nothing
- * here is simulated or timed locally.
+ * Right-rail panel showing customer-friendly progress steps from the latest
+ * Genie turn (restaurant search, menu checks, cart updates, order preview).
  */
 export function ToolActivity({ toolParts = [] }) {
   const hasActive = toolParts.some(
@@ -80,33 +69,33 @@ export function ToolActivity({ toolParts = [] }) {
 
   return (
     <section
-      aria-label="Tool activity"
+      aria-label="Order activity"
       className="rounded-[1.75rem] border border-ink/[0.07] bg-cream p-5 shadow-card"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="eyebrow text-coral">Tool activity</p>
+        <p className="eyebrow text-coral">Genie activity</p>
         <Badge tone={hasActive ? "coral-soft" : "sage"}>
           <span className="inline-flex items-center gap-1">
             <Radio size={10} aria-hidden="true" />
-            Live MCP
+            {hasActive ? "Working" : "Ready"}
           </span>
         </Badge>
       </div>
 
       {toolParts.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-dashed border-ink/12 bg-ivory/50 px-4 py-5 text-center">
-          <p className="text-sm font-semibold text-ink">No tool calls yet</p>
+          <p className="text-sm font-semibold text-ink">Nothing in progress</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-mute">
-            When Genie needs restaurants, menus, the cart or an order, its real MCP tool calls
-            appear here as they run.
+            As Genie searches restaurants, checks menus, or updates your cart, each step appears
+            here.
           </p>
         </div>
       ) : (
         <>
           <p className="mt-3 text-[0.8125rem] leading-relaxed text-ink-soft">
-            Executed by the backend through the authenticated MCP server for this turn.
+            Latest actions for this reply.
           </p>
-          <ol className="mt-4 space-y-2.5" aria-label="MCP tool calls">
+          <ol className="mt-4 space-y-2.5" aria-label="Genie actions">
             {toolParts.map((part, index) => (
               <StepRow key={part.toolCallId ?? `${part.toolName}-${index}`} part={part} index={index} />
             ))}

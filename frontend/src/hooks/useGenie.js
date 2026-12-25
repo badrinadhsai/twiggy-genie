@@ -106,6 +106,7 @@ export function useGenie() {
   const [streamError, setStreamError] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState(null);
+  const [successOrder, setSuccessOrder] = useState(null);
   const [agentStatus, setAgentStatus] = useState(EMPTY_STATUS);
 
   const conversationIdRef = useRef(conversationId);
@@ -167,6 +168,7 @@ export function useGenie() {
     setStreamError(null);
     setConfirmError(null);
     setConfirming(false);
+    setSuccessOrder(null);
   }, [userId, profile]);
 
   // Persist the thread per user for the browser session.
@@ -201,7 +203,7 @@ export function useGenie() {
       if (!agentReadyRef.current) {
         setStreamError({
           code: "AI_NOT_CONFIGURED",
-          message: "Genie is not connected to an AI provider yet. Add a provider key in backend/.env and restart the backend.",
+          message: "Genie is temporarily unavailable right now. Please try again in a moment.",
         });
         return false;
       }
@@ -311,8 +313,9 @@ export function useGenie() {
         }
         setPlacement({
           order,
-          notice: res.notice ?? "Order placed in simulated commerce mode.",
+          notice: "Your order is confirmed. No payment was charged.",
         });
+        setSuccessOrder(order);
         setPreview(null);
         previewRef.current = null;
         try {
@@ -363,6 +366,7 @@ export function useGenie() {
     setStreamError(null);
     setConfirmError(null);
     setConfirming(false);
+    setSuccessOrder(null);
     setStatus("ready");
     try {
       sessionStorage.removeItem(storageKey(userIdRef.current));
@@ -375,6 +379,8 @@ export function useGenie() {
   const suggestions = useMemo(() => PROMPT_CHIPS.map((chip) => chip.prompt), []);
   const isThinking = status === "submitted" || status === "streaming";
 
+  const dismissSuccess = useCallback(() => setSuccessOrder(null), []);
+
   return {
     conversationId,
     messages,
@@ -383,6 +389,8 @@ export function useGenie() {
     toolParts,
     preview,
     placement,
+    successOrder,
+    dismissSuccess,
     confirming,
     confirmError,
     streamError,

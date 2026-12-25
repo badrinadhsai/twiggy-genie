@@ -45,7 +45,7 @@ export function createWelcomeMessage(profile) {
     parts: [
       {
         type: "text",
-        text: `${hello} — I'm Genie. Tell me what you're craving, your budget or a cuisine, and I'll search the live restaurants and menus with MCP tools. I can build your cart, prepare an order preview, track an order or cancel one. Nothing is ordered until you confirm the preview yourself.`,
+        text: `${hello} — I'm Genie. Tell me what you're craving, your budget, or a cuisine, and I'll find options tailored to your preferences. I can build your cart, prepare an order preview, track an order, or cancel one. Nothing is ordered until you confirm.`,
       },
     ],
   };

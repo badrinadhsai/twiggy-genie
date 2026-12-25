@@ -60,7 +60,7 @@ export default function LoginPage() {
           Pull up a chair, <em className="text-coral">sign in.</em>
         </>
       }
-      description="Sign in to your Twiggy Genie account to keep your diet, allergens, budget and cart in sync across the API."
+      description="Sign in to keep your diet, allergens, budget, and cart saved."
       image="/images/story-hands.webp"
       imageAlt="Friends sharing plates of food around a table"
       quote="Good food begins with a conversation — and a seat saved just for you."
@@ -134,14 +134,12 @@ export default function LoginPage() {
             setPassword(event.target.value);
             if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
           }}
-          hint="Passwords are verified on the server against a secure hash."
+          hint="Passwords are verified securely — never stored in plain text."
           error={errors.password}
         />
 
         <div className="rounded-2xl bg-ivory/70 px-4 py-3 text-xs leading-relaxed text-ink-soft">
-          <span className="font-semibold text-ink">What happens when you press the button?</span>{" "}
-          Your email and password are sent to the Twiggy Genie API for verification. On success the
-          server returns a session token; your password is never stored in this browser.
+          Your password is checked securely and never stored in this browser.
         </div>
 
         <Button type="submit" size="lg" className="w-full" disabled={submitting}>

@@ -25,7 +25,7 @@ describe("login page (API-backed M1 auth)", () => {
     expect(password).toHaveValue("");
     expect(password).toHaveAttribute("type", "password");
     expect(screen.queryByText(/Demo authentication only/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Passwords are hashed/)).toBeInTheDocument();
+    expect(screen.getByText(/Your password is protected before it is stored/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
 
     expect(screen.getByRole("button", { name: "Show password" })).toHaveAttribute("aria-pressed", "false");
@@ -152,7 +152,7 @@ describe("profile page (API-backed M1 profile)", () => {
   it("asks guests to sign in before showing the profile editor", async () => {
     renderApp("/profile");
     expect(
-      await screen.findByText(/Sign in or create an account to save your delivery address, diet, allergens and budget/),
+      await screen.findByText(/Sign in or create an account to save your delivery address, diet, allergens, and budget/),
     ).toBeInTheDocument();
     const main = screen.getByRole("main");
     expect(within(main).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");

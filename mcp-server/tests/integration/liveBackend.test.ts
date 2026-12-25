@@ -2,9 +2,9 @@
  * Live integration tests: real MCP Streamable HTTP server + real official MCP
  * SDK client + real existing backend processes (`backend/src/server.js`) +
  * real PostgreSQL (configured in backend/.env). Every backend instance is a
- * temporary process on an ephemeral localhost port; primary instances use the
- * default TTLs and two extra instances use short TTLs to test genuine
- * confirmation and session expiry without touching the database.
+ * temporary process on an ephemeral localhost port. Expiry tests mark their own
+ * created session/confirmation rows as expired with the database clock, so
+ * they do not depend on the local machine clock matching the database server.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -12,6 +12,8 @@ import type { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/cl
 import { TOOL_NAMES } from "../../src/tools/index.js";
 import {
   backendJson,
+  expireConfirmationRow,
+  expireSessionRow,
   logout,
   signup,
   startBackend,
@@ -32,10 +34,6 @@ const PUNE_LOCATION = { lat: 18.5204, lng: 73.8567 };
 
 let backend: RunningBackend;
 let mcp: TestMcpServer;
-let expiryBackend: RunningBackend;
-let expiryMcp: TestMcpServer;
-let sessionExpiryBackend: RunningBackend;
-let sessionExpiryMcp: TestMcpServer;
 let unreachableMcp: TestMcpServer;
 
 const clients: Array<{ client: Client; transport: StreamableHTTPClientTransport }> = [];
@@ -58,16 +56,8 @@ function rawText(result: CallToolResult): string {
 }
 
 beforeAll(async () => {
-  [backend, expiryBackend, sessionExpiryBackend] = await Promise.all([
-    startBackend(),
-    startBackend({ CONFIRMATION_TTL_SECONDS: "1" }),
-    startBackend({ SESSION_TTL_HOURS: "0.001" }), // 3.6 seconds
-  ]);
-  [mcp, expiryMcp, sessionExpiryMcp] = await Promise.all([
-    startLiveMcp(backend.url),
-    startLiveMcp(expiryBackend.url),
-    startLiveMcp(sessionExpiryBackend.url),
-  ]);
+  backend = await startBackend();
+  mcp = await startLiveMcp(backend.url);
   // This app points at a port where nothing is listening (connection refused).
   unreachableMcp = await startLiveMcp("http://127.0.0.1:9", { backendTimeoutMs: 1_000 });
 });
@@ -80,13 +70,8 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  await Promise.allSettled([
-    mcp?.close(),
-    expiryMcp?.close(),
-    sessionExpiryMcp?.close(),
-    unreachableMcp?.close(),
-  ]);
-  await Promise.allSettled([backend?.stop(), expiryBackend?.stop(), sessionExpiryBackend?.stop()]);
+  await Promise.allSettled([mcp?.close(), unreachableMcp?.close()]);
+  await Promise.allSettled([backend?.stop()]);
 });
 
 describe("live authentication and session security", () => {
@@ -165,13 +150,11 @@ describe("live authentication and session security", () => {
     expect(body.error).toBe("invalid_token");
   });
 
-  it("rejects an expired session token (real backend session TTL)", async () => {
-    const user = await signup(sessionExpiryBackend.url);
-    const expiresAt = Date.parse(user.expiresAt);
-    expect(Number.isFinite(expiresAt)).toBe(true);
-    expect(expiresAt).toBeGreaterThan(Date.now());
+  it("rejects an expired session token (real backend session expiry check)", async () => {
+    const user = await signup(backend.url);
+    expect(Number.isFinite(Date.parse(user.expiresAt))).toBe(true);
 
-    const init = await rawPost(sessionExpiryMcp.url, initializeRequestBody(1), {
+    const init = await rawPost(mcp.url, initializeRequestBody(1), {
       Authorization: `Bearer ${user.token}`,
     });
     expect(init.status).toBe(200);
@@ -179,12 +162,12 @@ describe("live authentication and session security", () => {
     expect(sessionId).toBeTruthy();
     await init.text();
 
-    const waitMs = Math.max(500, expiresAt - Date.now() + 400);
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
-    expect(Date.parse(user.expiresAt)).toBeLessThanOrEqual(Date.now());
+    // Expire only this test's session row using the database clock, so the
+    // test stays deterministic regardless of local/server clock differences.
+    await expireSessionRow(user.token);
 
     const afterExpiry = await rawPost(
-      sessionExpiryMcp.url,
+      mcp.url,
       { jsonrpc: "2.0", id: 2, method: "tools/list" },
       { Authorization: `Bearer ${user.token}`, "mcp-session-id": sessionId! },
     );
@@ -666,24 +649,24 @@ describe("live end-to-end commerce flow", () => {
     expect(oldAgain.error).toMatchObject({ code: "CART_EMPTY", status: 422 });
   });
 
-  it("rejects a genuinely expired confirmation using a real backend with CONFIRMATION_TTL_SECONDS=1", async () => {
-    const user = await signup(expiryBackend.url);
-    const { client } = await openClient(expiryMcp, user.token);
+  it("rejects an expired confirmation through the real backend expiry check", async () => {
+    const user = await signup(backend.url);
+    const { client } = await openClient(mcp, user.token);
     await callTool(client, "add_to_cart", { dishId: "D1472", quantity: 1 });
     const preview = await callTool(client, "preview_order");
     const confirmationId = preview.data.preview.confirmationId;
-    const expiresAt = Date.parse(preview.data.preview.expiresAt);
-    expect(expiresAt - Date.now()).toBeLessThanOrEqual(1_100);
+    expect(Number.isFinite(Date.parse(preview.data.preview.expiresAt))).toBe(true);
 
-    const waitMs = Math.max(300, expiresAt - Date.now() + 350);
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    // Expire only this test's confirmation row using the database clock, so the
+    // test stays deterministic regardless of local/server clock differences.
+    await expireConfirmationRow(confirmationId);
 
     const expired = await callTool(client, "place_order", { confirmationId });
     expect(expired.isError).toBe(true);
     expect(expired.error).toMatchObject({ code: "CONFIRMATION_EXPIRED", status: 409 });
     expect(expired.error.message).toMatch(/expired/i);
 
-    const orders = await backendJson<{ data: unknown[] }>(expiryBackend.url, "GET", "/api/orders", user.token);
+    const orders = await backendJson<{ data: unknown[] }>(backend.url, "GET", "/api/orders", user.token);
     expect(orders.body.data).toHaveLength(0);
 
     // Session is still valid; a fresh preview and placement works.

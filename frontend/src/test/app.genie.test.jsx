@@ -18,11 +18,11 @@ function chatLog() {
 }
 
 function activity() {
-  return screen.getByRole("region", { name: "Tool activity" });
+  return screen.getByRole("region", { name: "Order activity" });
 }
 
 function liveCart() {
-  return screen.getByRole("region", { name: "Live cart summary" });
+  return screen.getByRole("region", { name: "Your cart summary" });
 }
 
 function suggestions() {
@@ -74,7 +74,7 @@ function previewTurn(context, reply = 'Here is your preview. Use "Confirm & plac
   ];
 }
 
-describe("Genie page (AI agent with live MCP tool traces)", () => {
+describe("Genie page (food-ordering conversation)", () => {
   it("shows a sign-in gate when signed out", async () => {
     renderApp("/genie");
     expect(await screen.findByRole("heading", { name: "Sign in to talk to Genie" })).toBeInTheDocument();
@@ -84,18 +84,19 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     expect(within(gate).getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
   });
 
-  it("opens with the live agent chrome, prompt chips, empty tool trace, live cart and profile", async () => {
+  it("opens with customer-facing chrome, prompt chips, empty activity, live cart and profile", async () => {
     seedSession({ name: "Aarav Sharma", diet: "nonveg", allergens: ["peanut"], budget: 500 });
     renderApp("/genie");
     const log = await openGenie();
 
     expect(screen.getByRole("heading", { level: 1, name: "Genie" })).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByTestId("genie-status")).toHaveTextContent("AI agent · google gemini-3.5-flash-lite"),
+      expect(screen.getByTestId("genie-status")).toHaveTextContent("Online · Ready to help"),
     );
-    expect(screen.getByText("Live agent:")).toBeInTheDocument();
     expect(within(log).getByText(/I'm Genie\. Tell me what you're craving/)).toBeInTheDocument();
     expect(screen.queryByText(/scripted demo/i)).not.toBeInTheDocument();
+    // No developer-facing labels leak into the customer UI.
+    expect(screen.queryByText(/MCP|Gemini|Live agent|AI model/i)).not.toBeInTheDocument();
 
     const group = suggestions();
     expect(within(group).getAllByRole("button")).toHaveLength(PROMPT_CHIPS.length);
@@ -108,14 +109,14 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
 
     const act = activity();
-    expect(within(act).getByText("No tool calls yet")).toBeInTheDocument();
-    expect(within(act).getByText("Live MCP")).toBeInTheDocument();
+    expect(within(act).getByText("Nothing in progress")).toBeInTheDocument();
+    expect(within(act).getByText("Ready")).toBeInTheDocument();
 
     const cart = liveCart();
     await waitFor(() => expect(within(cart).getByText("0 items")).toBeInTheDocument());
     expect(within(cart).getByText("Your cart is empty")).toBeInTheDocument();
 
-    const profile = screen.getByRole("region", { name: "Profile in play" });
+    const profile = screen.getByRole("region", { name: "Your preferences" });
     await waitFor(() => expect(within(profile).getByText("Aarav Sharma")).toBeInTheDocument());
     expect(within(profile).getByText("Non-vegetarian")).toBeInTheDocument();
     expect(within(profile).getByText("Peanut")).toBeInTheDocument();
@@ -129,9 +130,10 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     renderApp("/genie");
     await openGenie();
 
-    expect(await screen.findByText("Genie is not connected to an AI provider yet.")).toBeInTheDocument();
-    expect(screen.getByText(/AI_PROVIDER_API_KEY/)).toBeInTheDocument();
-    expect(screen.getByTestId("genie-status")).toHaveTextContent("AI provider not configured");
+    expect((await screen.findAllByText("Genie is temporarily unavailable.")).length).toBeGreaterThan(0);
+    // Internal provider and environment details stay out of the customer UI.
+    expect(screen.queryByText(/AI_PROVIDER_API_KEY|API key|provider/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("genie-status")).toHaveTextContent("Temporarily unavailable");
     expect(screen.getByLabelText("Message Genie")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
     for (const chip of PROMPT_CHIPS) {
@@ -177,8 +179,8 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     ).toBeInTheDocument();
 
     const act = activity();
-    expect(within(act).getByText("search_restaurants")).toBeInTheDocument();
-    expect(within(act).getByText("add_to_cart")).toBeInTheDocument();
+    expect(within(act).getByText("Search restaurants")).toBeInTheDocument();
+    expect(within(act).getByText("Add to cart")).toBeInTheDocument();
     expect(within(act).getAllByText("Done")).toHaveLength(2);
     expect(within(act).getByText("1 restaurant found")).toBeInTheDocument();
     expect(within(act).getByText("2 items · ₹524")).toBeInTheDocument();
@@ -256,8 +258,8 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     expect(within(card).getByText(/Preview only — nothing is placed yet/)).toBeInTheDocument();
 
     const act = activity();
-    expect(within(act).getByText("view_cart")).toBeInTheDocument();
-    expect(within(act).getByText("preview_order")).toBeInTheDocument();
+    expect(within(act).getByText("Read cart")).toBeInTheDocument();
+    expect(within(act).getByText("Preview order")).toBeInTheDocument();
     expect(within(act).getAllByText("Done")).toHaveLength(2);
     expect(within(act).getByText("₹524 preview ready")).toBeInTheDocument();
 
@@ -268,11 +270,17 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
 
     await user.click(within(card).getByRole("button", { name: "Confirm & place order" }));
 
+    // The success overlay appears only after the backend confirms placement.
+    const success = await screen.findByTestId("order-success-modal");
+    expect(within(success).getByRole("heading", { name: "Order placed successfully!" })).toBeInTheDocument();
+    expect(within(success).getByTestId("order-success-id")).toHaveTextContent("TG-TEST-0001");
+    expect(within(success).getByText(/2 items · ₹524/)).toBeInTheDocument();
+
     const placed = await screen.findByTestId("genie-placed-card");
     expect(within(placed).getByText("TG-TEST-0001")).toBeInTheDocument();
     expect(within(placed).getByText(/Grill Cafe 59 · PLACED · ₹524/)).toBeInTheDocument();
-    expect(within(placed).getByText(/Order placed in simulated commerce mode/)).toBeInTheDocument();
-    expect(within(placed).getByRole("link", { name: /Track this order/ })).toHaveAttribute(
+    expect(within(placed).getByText(/Your order is confirmed\. No payment was charged\./)).toBeInTheDocument();
+    expect(within(placed).getByRole("link", { name: /Track Order/ })).toHaveAttribute(
       "href",
       "/track?order=TG-TEST-0001",
     );
@@ -289,6 +297,10 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     await waitFor(() =>
       expect(within(liveCart()).getByText("Your cart is empty")).toBeInTheDocument(),
     );
+
+    // Track Order closes the overlay and opens the tracking page.
+    await user.click(within(success).getByRole("button", { name: "Track Order" }));
+    await waitFor(() => expect(currentLocation()).toBe("/track?order=TG-TEST-0001"));
   });
 
   it("requires renewed explicit approval above ₹2,000 before confirming", async () => {
@@ -332,6 +344,8 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     expect(confirmButton).toBeEnabled();
     await user.click(confirmButton);
 
+    const success = await screen.findByTestId("order-success-modal");
+    expect(within(success).getByRole("heading", { name: "Order placed successfully!" })).toBeInTheDocument();
     const placed = await screen.findByTestId("genie-placed-card");
     expect(within(placed).getByText(/₹2,183/)).toBeInTheDocument();
     expect(getMockState().genieConfirmRequests.at(-1)).toMatchObject({ approvedOverLimit: true });
@@ -477,7 +491,7 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     ]);
     await sendMessage("Find me a dosa.");
     expect(await within(log).findByText("Here are some dosa options.")).toBeInTheDocument();
-    expect(within(activity()).getByText("search_restaurants")).toBeInTheDocument();
+    expect(within(activity()).getByText("Search restaurants")).toBeInTheDocument();
     const firstConversation = getMockState().genieChatRequests.at(-1).conversationId;
 
     const user = userEvent.setup();
@@ -486,7 +500,7 @@ describe("Genie page (AI agent with live MCP tool traces)", () => {
     expect(within(log).queryByText("Find me a dosa.")).not.toBeInTheDocument();
     expect(within(log).queryByText("Here are some dosa options.")).not.toBeInTheDocument();
     expect(within(log).getByText(/I'm Genie\. Tell me what you're craving/)).toBeInTheDocument();
-    expect(within(activity()).getByText("No tool calls yet")).toBeInTheDocument();
+    expect(within(activity()).getByText("Nothing in progress")).toBeInTheDocument();
     expect(within(suggestions()).getAllByRole("button")).toHaveLength(PROMPT_CHIPS.length);
     expect(screen.getByLabelText("Message Genie")).toHaveValue("");
 

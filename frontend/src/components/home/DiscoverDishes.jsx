@@ -15,7 +15,7 @@ function buildTabs(dishes, restaurantsById, dishCount) {
     {
       id: "all",
       label: "All plates",
-      caption: `Six real dishes from open kitchens — a taste of the ${dishCount.toLocaleString("en-IN")}-dish catalogue.`,
+      caption: `Six dishes from open kitchens — a taste of our ${dishCount.toLocaleString("en-IN")}-dish menu.`,
       pick: () =>
         ["D0008", "D0083", "D1472", "D1727", "D1730", "D0003"]
           .map((id) => dishes.find((dish) => dish.id === id))
@@ -57,7 +57,7 @@ function buildTabs(dishes, restaurantsById, dishCount) {
     {
       id: "jain",
       label: "Jain-friendly",
-      caption: "Dishes flagged Jain-friendly in the data (jain_friendly = true), from open kitchens.",
+      caption: "Vegetarian dishes marked Jain-friendly, from open kitchens.",
       pick: () =>
         dishes
           .filter((dish) => isOpenDish(dish) && dish.jainFriendly)
@@ -67,7 +67,7 @@ function buildTabs(dishes, restaurantsById, dishCount) {
     {
       id: "top-rated",
       label: "Top-rated",
-      caption: "The highest-rated dishes in the catalogue (4.9 first), from open kitchens.",
+      caption: "The highest-rated dishes from open kitchens.",
       pick: () =>
         dishes
           .filter((dish) => isOpenDish(dish))
@@ -103,7 +103,7 @@ export function DiscoverDishes() {
             A few plates to start the <em>conversation.</em>
           </span>
         }
-        description={`Slice the live catalogue of ${restaurants.length} kitchens and ${dishes.length.toLocaleString("en-IN")} dishes by craving. Every dish shows its veg / non-veg / egg mark, five-flame spice meter, Jain-friendly flag, allergens, prep time and real price — no guessing required.`}
+        description={`Explore ${restaurants.length} kitchens and ${dishes.length.toLocaleString("en-IN")} dishes by craving. Every dish shows its veg / non-veg / egg mark, spice level, Jain-friendly tag, allergens, prep time, and clear price.`}
       />
 
       <div className="mt-9 flex flex-col gap-4">

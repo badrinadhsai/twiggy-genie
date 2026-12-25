@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -29,6 +29,7 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { Modal } from "../components/ui/Modal";
+import { OrderSuccessModal } from "../components/OrderSuccessModal";
 import { SmartImage } from "../components/ui/Reveal";
 import { QtyStepper } from "../components/QtyStepper";
 import { VegMark } from "../components/VegMark";
@@ -57,7 +58,7 @@ function timeLabel(value) {
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const { profile, isSignedIn, isAuthLoading } = useAuth();
-  const { totals, restaurant, itemCount, isCartLoading, increment, decrement, removeItem, clearCart, cartError } =
+  const { totals, restaurant, itemCount, isCartLoading, increment, decrement, removeItem, clearCart, refreshCart, cartError } =
     useCart();
   const { push } = useToast();
   const [dialog, setDialog] = useState(null);
@@ -67,6 +68,8 @@ export default function CheckoutPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState(null);
+  const [placedOrder, setPlacedOrder] = useState(null);
+  const placingRef = useRef(false);
   const { location, status: locationStatus, error: locationError, requestLocation } = useUserLocation();
 
   useEffect(() => {
@@ -155,7 +158,8 @@ export default function CheckoutPage() {
   };
 
   const handlePlace = async () => {
-    if (!preview?.confirmationId || placing) return;
+    if (!preview?.confirmationId || placingRef.current) return;
+    placingRef.current = true;
     setPlacing(true);
     setPlaceError(null);
     try {
@@ -164,14 +168,14 @@ export default function CheckoutPage() {
         approvedOverLimit: approvalRequired,
         ...(locationPayload ? { location: locationPayload } : {}),
       });
-      const order = res.order;
+      const order = res?.order;
+      if (!order?.id) {
+        throw new Error("Order confirmation was incomplete. Please check your order history before trying again.");
+      }
       setDialog(null);
-      push({
-        title: "Order placed",
-        description: `${order.id} · ${formatINR(order.total)} — simulated tracking. No payment was taken.`,
-        icon: "bag",
-      });
-      navigate(`/track?order=${encodeURIComponent(order.id)}`);
+      setPreview(null);
+      setPlacedOrder(order);
+      refreshCart().catch(() => {});
     } catch (error) {
       setPlaceError(error);
       if (
@@ -179,10 +183,11 @@ export default function CheckoutPage() {
           error?.code,
         )
       ) {
-        // Ask the backend for a fresh preview/confirmation bound to the current cart.
+        // Request a fresh preview/confirmation bound to the current cart.
         setReloadKey((value) => value + 1);
       }
     } finally {
+      placingRef.current = false;
       setPlacing(false);
     }
   };
@@ -233,20 +238,19 @@ export default function CheckoutPage() {
           </Link>
           <p className="eyebrow mt-6 flex items-center gap-2.5 text-coral">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-            Checkout · secure order preview
+            Checkout · Order preview
           </p>
           <h1 className="display mt-5 max-w-3xl text-balance text-[clamp(2.8rem,5.6vw,4.5rem)] text-ink">
             One last look before the <em className="text-coral">kitchen.</em>
           </h1>
           <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-ink-soft">
-            The server recalculates every price and guardrail for this exact cart, then issues a
-            one-time confirmation ID. Placing the order consumes that confirmation — no payment is
-            taken and tracking is simulated.
+            Review every item, fee, and delivery detail below before you place your order. Nothing
+            is placed until you confirm, and no payment is charged.
           </p>
         </div>
       </section>
 
-      {itemCount === 0 ? (
+      {itemCount === 0 && !placedOrder ? (
         <section className="container-editorial py-16 lg:py-24">
           {isCartLoading ? (
             <div className="flex justify-center py-16" role="status">
@@ -313,7 +317,7 @@ export default function CheckoutPage() {
                     {profile.diet !== "nonveg" && (
                       <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sage/50 px-2.5 py-1 text-[0.6875rem] font-semibold text-moss-deep">
                         <ShieldCheck size={12} aria-hidden="true" />
-                        {DIET_LABELS[profile.diet] ?? profile.diet} guardrail active
+                        {DIET_LABELS[profile.diet] ?? profile.diet} preferences active
                         {profile.allergens?.length > 0
                           ? ` · avoiding ${profile.allergens.join(", ")}`
                           : ""}
@@ -332,8 +336,8 @@ export default function CheckoutPage() {
                   <p className="flex items-start gap-2.5">
                     <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
                     <span>
-                      <span className="block font-bold">The server could not approve this preview.</span>
-                      {previewError?.message ?? "Please update your cart or profile and try again."}
+                      <span className="block font-bold">This order couldn&apos;t be prepared.</span>
+                      {previewError?.message ?? "Please update your cart or preferences and try again."}
                     </span>
                   </p>
                   <Button variant="outline" size="sm" onClick={() => setReloadKey((value) => value + 1)}>
@@ -382,8 +386,7 @@ export default function CheckoutPage() {
                     <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                     <p>
                       <span className="font-bold">{restaurant.name} is closed right now</span> (
-                      {restaurant.hours}). Closed kitchens cannot accept orders — the server blocks
-                      both preview and placement.
+                      {restaurant.hours}). Orders cannot be placed while the kitchen is closed.
                     </p>
                   </div>
                 )}
@@ -457,9 +460,9 @@ export default function CheckoutPage() {
             <aside className="lg:sticky lg:top-24">
               <div className="overflow-hidden rounded-[1.9rem] bg-ink p-6 text-cream shadow-float sm:p-7">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="eyebrow text-coral-light">Server preview</p>
+                  <p className="eyebrow text-coral-light">Order summary</p>
                   <Badge tone="outline-light">
-                    {previewStatus === "ready" ? "From API" : previewStatus === "loading" ? "Refreshing…" : "Cart totals"}
+                    {previewStatus === "ready" ? "Verified" : previewStatus === "loading" ? "Updating…" : "Cart totals"}
                   </Badge>
                 </div>
                 <p className="mt-4 font-display text-[2rem] font-medium leading-none tracking-[-0.025em] text-cream">
@@ -493,8 +496,7 @@ export default function CheckoutPage() {
                 {approvalRequired && (
                   <div className="mt-4 rounded-2xl border border-amber-300/40 bg-[#f6e7c8]/15 px-3.5 py-3 text-xs leading-relaxed text-cream/90">
                     <span className="font-semibold text-cream">Above {formatINR(approvalThreshold)}.</span>{" "}
-                    The server requires your explicit approval of this total before it will place
-                    the order.
+                    Please explicitly approve this total before placing the order.
                   </div>
                 )}
 
@@ -506,8 +508,7 @@ export default function CheckoutPage() {
                         Estimated arrival in about{" "}
                         <span className="font-semibold text-cream">{eta.totalMinutes} min</span> —{" "}
                         {eta.prepMinutes} min prep + ~{eta.travelMinutes} min travel ·{" "}
-                        {Number(eta.distanceKm).toFixed(1)} km (Haversine) at an assumed {eta.speedKmh} km/h.
-                        Not live traffic.
+                        {Number(eta.distanceKm).toFixed(1)} km estimate at ~{eta.speedKmh} km/h.
                       </span>
                     ) : (
                       <span>
@@ -537,8 +538,8 @@ export default function CheckoutPage() {
                 {previewStatus === "ready" && preview?.confirmationId && (
                   <p className="mt-3 flex items-start gap-1.5 text-[0.625rem] leading-relaxed text-cream/45">
                     <ShieldCheck size={11} className="mt-0.5 shrink-0" aria-hidden="true" />
-                    One-time confirmation issued {timeLabel(new Date())} and valid until{" "}
-                    {timeLabel(preview.expiresAt)}. Bound to this cart and your account.
+                    Price locked at {timeLabel(new Date())} and valid until{" "}
+                    {timeLabel(preview.expiresAt)}.
                   </p>
                 )}
 
@@ -570,12 +571,12 @@ export default function CheckoutPage() {
                 {previewStatus === "loading" && (
                   <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[0.6875rem] text-cream/55" role="status">
                     <Loader2 size={11} className="animate-spin" aria-hidden="true" />
-                    Recalculating on the server…
+                    Updating order summary…
                   </p>
                 )}
                 <p className="mt-3 text-center text-[0.6875rem] leading-relaxed text-cream/45">
-                  No payment is taken. Placing an order creates a simulated order that you can track
-                  and advance on the tracking page.
+                  No payment is charged. You can track and cancel eligible orders from your order
+                  history.
                 </p>
 
                 <div className="mt-5 border-t border-cream/10 pt-4">
@@ -603,11 +604,9 @@ export default function CheckoutPage() {
               <div className="mt-4 flex items-start gap-2.5 rounded-[1.5rem] border border-ink/[0.07] bg-cream/70 px-4 py-3.5 text-xs leading-relaxed text-ink-soft">
                 <Info size={14} className="mt-0.5 shrink-0 text-coral" aria-hidden="true" />
                 <p>
-                  <span className="font-semibold text-ink">How placement works:</span> preview issues
-                  a unique confirmation ID tied to your account, this exact cart snapshot and the
-                  calculated total. Expired, reused, mismatched or other-user confirmations are
-                  rejected by the backend. Totals above {formatINR(approvalThreshold)} additionally
-                  require the explicit approval sent from this screen.
+                  Your order is placed only after you confirm. Totals above{" "}
+                  {formatINR(approvalThreshold)} require your explicit approval, and any cart edit
+                  refreshes your summary automatically.
                 </p>
               </div>
             </aside>
@@ -622,8 +621,8 @@ export default function CheckoutPage() {
         title={approvalRequired ? "Approve this order total?" : "Place this order?"}
         description={
           approvalRequired
-            ? `This order totals ${formatINR(previewTotals.total)}, which is above the ${formatINR(approvalThreshold)} approval threshold. Confirming sends your explicit approval to the server.`
-            : "The server will re-check your cart, diet, allergens and restaurant status, then consume the one-time confirmation and create the order. No payment is taken."
+            ? `This order totals ${formatINR(previewTotals.total)}, which is above the ${formatINR(approvalThreshold)} approval threshold. Confirming approves this total and places your order.`
+            : "We'll double-check your cart, dietary preferences, and restaurant availability before placing your order. No payment is charged."
         }
         footer={
           <>
@@ -652,7 +651,7 @@ export default function CheckoutPage() {
             className="mb-4 rounded-2xl border border-coral/25 bg-coral-soft/60 px-4 py-3 text-sm font-semibold text-coral-deep"
           >
             {placeError.code === "APPROVAL_REQUIRED"
-              ? "The server requires explicit approval for this total. Confirm again to approve it."
+              ? "Please explicitly approve this total to place the order."
               : placeError.message}
           </p>
         )}
@@ -672,19 +671,19 @@ export default function CheckoutPage() {
             {
               icon: ShieldCheck,
               tone: "text-moss",
-              text: "Prices, taxes, delivery and guardrails were calculated by the backend for this exact cart.",
+              text: "Prices, taxes, delivery, and dietary preferences are verified for this exact cart.",
             },
             {
               icon: Lock,
               tone: "text-coral",
               text: approvalRequired
                 ? `Your explicit approval covers the full ${formatINR(previewTotals.total)} total above ${formatINR(approvalThreshold)}.`
-                : "One-time confirmation is consumed on success. It cannot be reused, and it expires automatically.",
+                : "Your order confirmation is valid once and expires automatically if unused.",
             },
             {
               icon: Info,
               tone: "text-ink-soft",
-              text: "No payment is taken and no real delivery partner is contacted. Tracking on the next screen is a clearly-labelled simulator.",
+              text: "No payment is charged. You can follow order updates on the tracking page.",
             },
           ].map((row, index) => {
             const Icon = row.icon;
@@ -703,7 +702,7 @@ export default function CheckoutPage() {
         open={dialog === "clear"}
         onClose={() => setDialog(null)}
         title="Clear your cart?"
-        description="This removes every item from your saved cart on the server. It can't be undone."
+        description="This removes every item from your saved cart. It can't be undone."
         size="sm"
         footer={
           <>
@@ -716,6 +715,22 @@ export default function CheckoutPage() {
             </Button>
           </>
         }
+      />
+
+      {/* Order confirmed success modal (shown ONLY after backend confirms placement) */}
+      <OrderSuccessModal
+        open={Boolean(placedOrder?.id)}
+        order={placedOrder}
+        onClose={() => setPlacedOrder(null)}
+        onTrackOrder={() => {
+          const id = placedOrder?.id ?? "";
+          setPlacedOrder(null);
+          navigate(`/track?order=${encodeURIComponent(id)}`);
+        }}
+        onContinueBrowsing={() => {
+          setPlacedOrder(null);
+          navigate("/restaurants");
+        }}
       />
     </>
   );

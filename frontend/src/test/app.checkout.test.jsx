@@ -34,8 +34,8 @@ describe("checkout page (server preview, confirmation and placement)", () => {
     renderApp("/checkout");
 
     const button = await waitForPreviewReady();
-    expect(screen.getByText("Server preview")).toBeInTheDocument();
-    expect(await screen.findByText(/One-time confirmation issued/)).toBeInTheDocument();
+    expect(screen.getByText("Order summary")).toBeInTheDocument();
+    expect(await screen.findByText(/Price locked at .* and valid until/)).toBeInTheDocument();
 
     // 2 × ₹231 = ₹462 + ₹39 delivery + 5% tax (₹23) = ₹524.
     expect(screen.getAllByText("₹524").length).toBeGreaterThan(0);
@@ -59,7 +59,7 @@ describe("checkout page (server preview, confirmation and placement)", () => {
     const confirm = await waitForPreviewReady();
     await user.click(confirm);
     const dialog = await screen.findByRole("dialog", { name: "Place this order?" });
-    expect(within(dialog).getByText(/one-time confirmation/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/valid once and expires automatically/)).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "Back to preview" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -69,10 +69,17 @@ describe("checkout page (server preview, confirmation and placement)", () => {
     const confirmDialog = await screen.findByRole("dialog", { name: "Place this order?" });
     await user.click(within(confirmDialog).getByRole("button", { name: "Place order" }));
 
+    // Success appears only after the backend confirms placement.
+    const success = await screen.findByTestId("order-success-modal");
+    expect(within(success).getByRole("heading", { name: "Order placed successfully!" })).toBeInTheDocument();
+    expect(within(success).getByTestId("order-success-id")).toHaveTextContent(/^TG-TEST-/);
+    expect(currentLocation()).toBe("/checkout");
+
+    await user.click(within(success).getByRole("button", { name: "Track Order" }));
     await waitFor(() => expect(currentLocation()).toMatch(/^\/track\?order=TG-TEST-/), { timeout: 3000 });
     expect(await screen.findByRole("heading", { level: 2, name: "Order placed." })).toBeInTheDocument();
     expect(screen.getByText(/^Order TG-TEST-/)).toBeInTheDocument();
-    expect(screen.getByText("Simulated ordering & tracking")).toBeInTheDocument();
+    expect(screen.getByText("Order updates")).toBeInTheDocument();
 
     const cart = await apiGet(session.token, "/api/cart");
     expect(cart.body.cart.items).toEqual([]);
@@ -98,6 +105,12 @@ describe("checkout page (server preview, confirmation and placement)", () => {
     expect(within(dialog).getAllByText(/explicit approval/).length).toBeGreaterThan(0);
     await user.click(within(dialog).getByRole("button", { name: "Approve & place order" }));
 
+    const success = await screen.findByTestId("order-success-modal");
+    expect(within(success).getByTestId("order-success-id")).toHaveTextContent(/^TG-TEST-/);
+    const ordersImmediately = await apiGet(session.token, "/api/orders");
+    expect(ordersImmediately.body.data).toHaveLength(1);
+    await user.click(within(success).getByRole("button", { name: "Track Order" }));
+
     await waitFor(() => expect(currentLocation()).toMatch(/^\/track\?order=TG-TEST-/), { timeout: 3000 });
     await screen.findByRole("heading", { level: 2, name: "Order placed." });
 
@@ -120,7 +133,7 @@ describe("checkout page (server preview, confirmation and placement)", () => {
     const dialog = await screen.findByRole("dialog", { name: "Clear your cart?" });
     await user.click(within(dialog).getByRole("button", { name: "Keep items" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByText("Server preview")).toBeInTheDocument();
+    expect(screen.getByText("Order summary")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Clear cart" }));
     const confirm = await screen.findByRole("dialog", { name: "Clear your cart?" });
@@ -136,10 +149,32 @@ describe("checkout page (server preview, confirmation and placement)", () => {
     seedCart(null, [{ dishId: "D1459", quantity: 1 }]);
     renderApp("/checkout");
 
-    expect(await screen.findByText("The server could not approve this preview.")).toBeInTheDocument();
+    expect(await screen.findByText("This order couldn't be prepared.")).toBeInTheDocument();
     expect(screen.getAllByText(/not vegetarian/i).length).toBeGreaterThan(0);
     const button = screen.getByRole("button", { name: "Confirm & place order" });
     expect(button).toBeDisabled();
-    expect(screen.queryByText(/One-time confirmation issued/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Price locked at/)).not.toBeInTheDocument();
+  });
+
+  it("prevents duplicate order submissions from the confirmation dialog", async () => {
+    const user = userEvent.setup();
+    const session = seedSession({ name: "Test User" });
+    seedCart(null, [{ dishId: "D1472", quantity: 2 }]);
+    renderApp("/checkout");
+
+    const confirm = await waitForPreviewReady();
+    await user.click(confirm);
+    const dialog = await screen.findByRole("dialog", { name: "Place this order?" });
+    const place = within(dialog).getByRole("button", { name: "Place order" });
+    await user.click(place);
+    // A second click while placement is in flight must not submit again.
+    await user.click(place);
+
+    const success = await screen.findByTestId("order-success-modal");
+    expect(within(success).getByTestId("order-success-id")).toHaveTextContent(/^TG-TEST-/);
+    await waitFor(async () => {
+      const orders = await apiGet(session.token, "/api/orders");
+      expect(orders.body.data).toHaveLength(1);
+    });
   });
 });

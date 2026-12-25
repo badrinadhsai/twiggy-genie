@@ -22,7 +22,7 @@ const PREVIEW_LINKS = [
 
 const TRUST_HIGHLIGHTS = [
   { label: "Diet & allergen checks on every item" },
-  { label: "Backend-verified prices, fees & tax" },
+  { label: "Verified prices, fees & tax" },
   { label: "Explicit confirmation before any order" },
 ];
 
@@ -45,7 +45,7 @@ export function Footer() {
             </p>
             <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-cream/15 px-3.5 py-1.5 text-[0.6875rem] font-semibold tracking-[0.04em] text-cream/70">
               <span className="h-1.5 w-1.5 rounded-full bg-coral-light" aria-hidden="true" />
-              Live AI food assistant · {BRAND.city}
+              AI food assistant · {BRAND.city}
             </div>
           </div>
 
@@ -113,10 +113,9 @@ export function Footer() {
         <div className="mt-12 flex items-start gap-3 rounded-2xl border border-cream/10 bg-cream/[0.04] px-5 py-4">
           <Info size={16} className="mt-0.5 shrink-0 text-coral-light" aria-hidden="true" />
           <p className="text-xs leading-relaxed text-cream/60">
-            <span className="font-semibold text-cream/80">Important note:</span> No real payments
-            are taken, order tracking uses a simulated kitchen lifecycle, dish photos are
-            illustrative and travel ETA is a straight-line estimate rather than live traffic. Genie
-            never places an order until you confirm the preview yourself.
+            <span className="font-semibold text-cream/80">Note:</span> No real payments are taken.
+            Dish photos are illustrative, and travel ETA is a straight-line estimate. Nothing is
+            ordered until you confirm.
           </p>
         </div>
 

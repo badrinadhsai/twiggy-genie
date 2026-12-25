@@ -32,25 +32,26 @@ export function Button({
   className,
   children,
   type = "button",
+  ref,
   ...rest
 }) {
   const classes = cn(base, variants[variant] ?? variants.primary, sizes[size] ?? sizes.md, className);
   if (to) {
     return (
-      <Link to={to} className={classes} {...rest}>
+      <Link ref={ref} to={to} className={classes} {...rest}>
         {children}
       </Link>
     );
   }
   if (href) {
     return (
-      <a href={href} className={classes} {...rest}>
+      <a ref={ref} href={href} className={classes} {...rest}>
         {children}
       </a>
     );
   }
   return (
-    <button type={type} className={classes} {...rest}>
+    <button ref={ref} type={type} className={classes} {...rest}>
       {children}
     </button>
   );

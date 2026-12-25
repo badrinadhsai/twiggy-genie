@@ -14,11 +14,11 @@ export function LiveCartSummary() {
 
   return (
     <section
-      aria-label="Live cart summary"
+      aria-label="Your cart summary"
       className="rounded-[1.75rem] border border-ink/[0.07] bg-cream p-5 shadow-card"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="eyebrow text-coral">Live cart</p>
+        <p className="eyebrow text-coral">Your cart</p>
         <Badge tone={itemCount > 0 ? "coral-soft" : "ink-soft"}>
           {itemCount} {itemCount === 1 ? "item" : "items"}
         </Badge>
@@ -83,7 +83,7 @@ export function LiveCartSummary() {
 
           {totals.total > 2000 && (
             <p className="mt-3 rounded-xl bg-[#f6e7c8] px-3 py-2 text-[0.6875rem] font-semibold leading-relaxed text-[#7a5416]">
-              Above ₹2,000 — the backend will ask for your explicit approval before placing this order.
+              Above ₹2,000 — you&apos;ll be asked to approve this total before placing the order.
             </p>
           )}
 
@@ -96,8 +96,8 @@ export function LiveCartSummary() {
             </Button>
           </div>
           <p className="mt-3 text-[0.625rem] leading-relaxed text-ink-mute">
-            Your live cart, saved to your account by the backend. Genie&apos;s MCP tool calls go
-            through the same API, which enforces diet, allergen and single-kitchen rules.
+            Saved to your account. Your diet, allergen, and single-kitchen preferences are checked
+            on every update.
           </p>
         </>
       )}
@@ -115,11 +115,11 @@ export function ProfileSnapshot() {
 
   return (
     <section
-      aria-label="Profile in play"
+      aria-label="Your preferences"
       className="rounded-[1.75rem] border border-ink/[0.07] bg-cream p-5 shadow-card"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="eyebrow text-coral">In Genie&apos;s memory</p>
+        <p className="eyebrow text-coral">Your preferences</p>
         <Badge tone="sage">{profile.name === "Guest" ? "Guest profile" : "Your profile"}</Badge>
       </div>
 
@@ -158,8 +158,7 @@ export function ProfileSnapshot() {
         <ArrowUpRight size={13} aria-hidden="true" />
       </Link>
       <p className="mt-2 text-[0.625rem] leading-relaxed text-ink-mute">
-        Profile fields are saved to your account. The backend passes them to Genie on every turn
-        and enforces your diet and allergens on every cart change and order.
+        Saved to your account and applied automatically to every search, cart update, and order.
       </p>
     </section>
   );
